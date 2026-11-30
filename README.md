@@ -7,7 +7,7 @@
 A mod for Claude Code that shows a green progress bar above the prompt while
 Claude works:
 
-    ████████████░░░░░░░░░░░░ 50% (3/5) · Reviewing code · Running nproc
+<img src="assets/preview.png" alt="Green progress bar above the prompt: 50% (3/5) · Reviewing code · Running nproc" width="640">
 
 - After the bar: the percentage, the finished/total steps, the current step,
   and the text Claude's working indicator shows right now.

@@ -9,7 +9,7 @@ Eine Mod für Claude Code, die den Fortschritt von Claudes Aufgabenliste
   den die Arbeitsanzeige gerade zeigt. Nach dem Turn bleibt er mit dem Endstand
   („Fertig“ oder „Pausiert“) stehen, bis zur nächsten Nachricht.
 
-      ████████████░░░░░░░░░░░░ 50% (3/5) · Code durchsehen · Running nproc
+  <img src="assets/preview-de.png" alt="Grüner Fortschrittsbalken über dem Eingabefeld: 50% (3/5) · Code durchsehen · Running nproc" width="640">
 
   Hinter dem Balken steht der aktuelle Schritt, danach der Text der
   Arbeitsanzeige. Auf schmalen Bildschirmen wird der Balken kürzer (8 bis 24
