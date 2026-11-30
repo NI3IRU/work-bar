@@ -1,0 +1,54 @@
+# progress-bar
+
+Eine Mod für Claude Code, die den Fortschritt von Claudes Aufgabenliste
+(TaskCreate / TaskUpdate / TodoWrite) anzeigt:
+
+- **Über dem Eingabefeld:** ein grüner Balken mit Prozent, Anzahl und dem Text,
+  den die Arbeitsanzeige gerade zeigt. Nach dem Turn bleibt er mit dem Endstand
+  („Fertig“ oder „Pausiert“) stehen, bis zur nächsten Nachricht.
+
+      ████████████░░░░░░░░░░░░ 50% (3/5) · Code durchsehen · Running nproc
+
+  Hinter dem Balken steht der aktuelle Schritt, danach der Text der
+  Arbeitsanzeige. Auf schmalen Bildschirmen wird der Balken kürzer (8 bis 24
+  Zeichen) und der Text gekürzt, damit die Zeile nicht umbricht.
+
+Woher der Fortschritt kommt, in dieser Reihenfolge:
+
+1. **Claudes Plan:** Die Mod gibt Claude ein eigenes Werkzeug
+   (`mcp__progress-bar__progress`). Bei Arbeit mit 3 oder mehr Schritten meldet
+   Claude damit zuerst den Plan (`{"plan": [...]}`) und dann jeden erledigten
+   Schritt (`{"done": "<Schritt>"}`). Ein unbekannter Schritt wird abgelehnt,
+   gleichnamige Schritte werden einzeln abgehakt. Endet Claudes Arbeit normal,
+   gelten alle Schritte des Plans als erledigt.
+2. **Claudes Aufgabenliste** (TaskCreate / TaskUpdate / TodoWrite), nur wenn
+   es keinen Plan gibt.
+3. **Schätzung:** Ohne Plan und Liste füllt sich der Balken mit jedem Schritt
+   (je 15 % des Rests, höchstens 95 %), ohne Prozentzahl.
+
+Die Antwort nach der letzten Aufgabe zählt als eigener Schritt: 100 % erst,
+wenn Claude wirklich fertig ist. Bei Abbruch oder Fehler zeigt der Balken
+„Abgebrochen“ bzw. „Fehler“. Jede neue Nachricht startet mit einem leeren Balken,
+außer sie kommt mitten in Claudes Arbeit. Subagenten zählen nicht mit: ihre
+Schritte, Aufgaben und ihr Ende ändern den Balken nicht.
+
+## Installation
+
+Im Terminal, am Eingabefeld von Claude Code:
+
+```
+/plugin install progress-bar --marketplace NI3IRU/progress-bar
+```
+
+Aus einer Shell:
+
+```
+claude plugin install progress-bar --marketplace NI3IRU/progress-bar
+```
+
+In der Desktop-App: **+** neben dem Eingabefeld → **Plugins** → **Add marketplace**
+mit `NI3IRU/progress-bar`, dann **Add plugin**.
+
+## Lizenz
+
+MIT, siehe [LICENSE](LICENSE).

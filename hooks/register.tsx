@@ -1,0 +1,301 @@
+import { atom, read, update } from 'claude-code'
+import type { Register } from 'claude-code'
+
+import type { Progress, Task, TaskStatus } from '../types'
+
+const EMPTY: Progress = { tasks: [], isWorking: false, toolCalls: 0 }
+const progress = atom({ plugin: 'progress-bar', key: 'progress' } as const, EMPTY)
+
+// Der Balken nimmt ein Drittel der Zeile, zwischen 8 und 24 Zeichen; der Text
+// dahinter wird gekürzt, damit die Zeile auch auf dem Handy nicht umbricht.
+const barWidth = (columns: number) => Math.max(8, Math.min(24, Math.floor(columns / 3)))
+
+const bar = (ratio: number, width: number) => {
+  const filled = Math.round(Math.max(0, Math.min(1, ratio)) * width)
+  return ['█'.repeat(filled), '░'.repeat(width - filled)] as const
+}
+
+const fit = (text: string, room: number) =>
+  room <= 0 ? '' : text.length <= room ? text : room === 1 ? '…' : `${text.slice(0, room - 1)}…`
+
+// Das eigene Werkzeug, über das Claude seinen Plan meldet.
+const TOOL = 'mcp__progress-bar__progress'
+
+// Die ganze Anleitung steht in der Beschreibung des Werkzeugs: Ein neu
+// angemeldetes Werkzeug erreicht Claude schon im nächsten Turn, auch wenn die
+// Mod mitten in einer Unterhaltung installiert oder aktualisiert wird. Ein
+// Abschnitt im System-Prompt käme dort erst nach /compact oder /clear an.
+const TOOL_DESCRIPTION = `Shows the user a live progress bar for your current work.
+Use it for any task with 3 or more steps (tool calls, edits, checks):
+1. Before starting, call it once with {"plan": ["step", ...]}: short step names, in order.
+2. Each time a step is finished, call it with {"done": "<step name>"} (or its 1-based number).
+3. If the plan changes, send a new plan; finished steps with the same name stay finished.
+Skip it for simple answers and single-step work. It only updates the display:
+do not mention the bar or these calls in your reply.`
+
+// Schritte des eigenen Plans tragen ihre Position als Kennung, so bleiben auch
+// gleichnamige Schritte getrennt.
+const isPlanTask = (t: Task) => t.id.startsWith('plan:')
+const hasPlan = (p: Progress) => p.tasks.some(isPlanTask)
+
+export const register: Register = on => {
+  // Was die Arbeitsanzeige gerade sagt ("Running nproc"). Ein Zeichen-Hook
+  // darf keinen $.state schreiben, also hält das Modul den Text selbst und
+  // lässt den Balken neu zeichnen, sobald er sich ändert.
+  let spinnerText: string | undefined
+
+  on('session.start', async ($, e, next) => {
+    await $.tool.register({
+      name: 'progress',
+      description: TOOL_DESCRIPTION,
+      isDeferred: false,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          plan: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'All steps of the work, in order. Replaces the current plan.',
+          },
+          done: {
+            type: 'string',
+            description: 'The name (or 1-based number) of a step that is now finished.',
+          },
+        },
+      },
+    })
+    return next(e)
+  })
+
+  on('prompt.submit', async ($, e, next) => {
+    // Eine Nachricht, die mitten in die laufende Arbeit kommt, setzt nichts zurück.
+    if (e.turnId !== undefined) return next(e)
+    spinnerText = undefined
+    await update($, progress, () => ({
+      // Jede Nachricht startet frisch, auch eine liegengebliebene Liste
+      // verschwindet. Arbeitet Claude an alten Aufgaben weiter, kommen sie
+      // mit ihrem nächsten TaskUpdate wieder dazu.
+      tasks: [],
+      isWorking: true,
+      toolCalls: 0,
+      endReason: undefined,
+    }))
+    return next(e)
+  })
+
+  // Das eigene Werkzeug: hier beantwortet, ohne Rückfrage, da es nur anzeigt.
+  on('tool.call', { tool: /^mcp__progress-bar__progress$/ }, async ($, e) => {
+    // Der Balken zeigt nur die Arbeit der Hauptunterhaltung.
+    if (e.agentId !== undefined) return { result: 'Ignored: only the main conversation shows progress.' }
+    const input = e as unknown as { plan?: unknown; done?: unknown }
+    const p = await read($, progress)
+
+    if (Array.isArray(input.plan)) {
+      const titles = input.plan.map(String).map(t => t.trim()).filter(t => t !== '')
+      if (titles.length === 0) return { deny: 'plan must list at least one step.' }
+      // Erledigte Schritte bleiben erledigt, je Name so oft, wie sie erledigt waren.
+      const wasDone = new Map<string, number>()
+      for (const t of p.tasks.filter(isPlanTask)) {
+        if (t.status === 'completed') wasDone.set(t.subject, (wasDone.get(t.subject) ?? 0) + 1)
+      }
+      const tasks: Task[] = titles.map((title, i) => {
+        const left = wasDone.get(title) ?? 0
+        if (left > 0) wasDone.set(title, left - 1)
+        return { id: `plan:${i}`, subject: title, status: left > 0 ? 'completed' : 'pending' }
+      })
+      await update($, progress, q => ({ ...q, isWorking: true, tasks }))
+      return { result: `Plan set: ${tasks.length} steps.` }
+    }
+
+    if (input.done !== undefined) {
+      const key = String(input.done).trim()
+      const n = Number(key)
+      const target = Number.isInteger(n) && n >= 1 && n <= p.tasks.length
+        ? p.tasks[n - 1]
+        : (p.tasks.find(t => t.subject === key && t.status !== 'completed') ??
+          p.tasks.find(t => t.subject === key))
+      if (target === undefined) {
+        const steps = p.tasks.map(t => t.subject).join(', ')
+        return { deny: steps ? `Unknown step "${key}". Steps: ${steps}` : 'No plan yet: send {"plan": [...]} first.' }
+      }
+      await update($, progress, q => ({
+        ...q,
+        tasks: q.tasks.map(t => (t.id === target.id ? { ...t, status: 'completed' as const } : t)),
+      }))
+      const done = p.tasks.filter(t => t.status === 'completed' || t.id === target.id).length
+      return { result: `Done: ${done}/${p.tasks.length}.` }
+    }
+
+    return { deny: 'Send {"plan": [...]} or {"done": "<step>"}.' }
+  })
+
+  on('tool.call', async ($, e, next) => {
+    // Eigene Meldungen und alles, was Subagenten tun, zählt nicht mit.
+    if ((e.tool as string) === TOOL || e.agentId !== undefined) return next(e)
+    await update($, progress, p => ({ ...p, isWorking: true, toolCalls: p.toolCalls + 1 }))
+    const ran = await next(e)
+    if (ran.deny !== undefined || ran.isError) return ran
+    // Hat Claude einen eigenen Plan gemeldet, hat er Vorrang vor der Aufgabenliste.
+    if (hasPlan(await read($, progress))) return ran
+
+    if (e.tool === 'TodoWrite') {
+      const tasks: Task[] = e.todos.map((t, i) => ({
+        id: `todo-${i}`,
+        subject: t.content,
+        activeForm: t.activeForm,
+        status: t.status,
+      }))
+      await update($, progress, p => ({ ...p, tasks }))
+    } else if (e.tool === 'TaskCreate') {
+      const r = ran.result as { task?: { id: string; subject: string } } | undefined
+      const id = r?.task?.id
+      if (id !== undefined) {
+        const task: Task = { id, subject: e.subject, activeForm: e.activeForm, status: 'pending' }
+        await update($, progress, p => ({ ...p, tasks: [...p.tasks.filter(t => t.id !== id), task] }))
+      }
+    } else if (e.tool === 'TaskUpdate') {
+      const { taskId, status, subject, activeForm } = e
+      await update($, progress, p => ({
+        ...p,
+        tasks:
+          status === 'deleted'
+            ? p.tasks.filter(t => t.id !== taskId)
+            : !p.tasks.some(t => t.id === taskId)
+              ? [
+                  ...p.tasks,
+                  {
+                    id: taskId,
+                    subject: subject ?? `Aufgabe ${taskId}`,
+                    activeForm,
+                    status: (status as TaskStatus | undefined) ?? 'pending',
+                  },
+                ]
+              : p.tasks.map(t =>
+                t.id === taskId
+                  ? {
+                      ...t,
+                      status: (status as TaskStatus | undefined) ?? t.status,
+                      subject: subject ?? t.subject,
+                      activeForm: activeForm ?? t.activeForm,
+                    }
+                  : t,
+              ),
+      }))
+    }
+    return ran
+  })
+
+  on('turn.complete', async ($, e, next) => {
+    // Das Ende eines Subagenten ist nicht das Ende von Claudes Arbeit.
+    if (e.agentId !== undefined) return next(e)
+    const endReason = e.isAborted ? 'aborted' : e.reason
+    await update($, progress, p => ({
+      ...p,
+      isWorking: false,
+      endReason,
+      // Normal fertig: ein vergessener letzter Haken im eigenen Plan zählt als erledigt.
+      tasks:
+        endReason === 'answer' && hasPlan(p)
+          ? p.tasks.map(t => (isPlanTask(t) ? { ...t, status: 'completed' as const } : t))
+          : p.tasks,
+    }))
+    return next(e)
+  })
+
+  // Die Arbeitsanzeige bleibt unverändert; die Mod liest nur ihren Text mit,
+  // damit er hinter dem grünen Balken steht.
+  on('ui.render', { component: 'Spinner' }, ($, e, next) => {
+    const text = e.props.message ?? e.props.word
+    if (text !== spinnerText) {
+      spinnerText = text
+      $.ui.invalidate('ui.render')
+    }
+    return next(e)
+  })
+
+  // Der grüne Balken über dem Eingabefeld. Variante A: dahinter steht,
+  // solange Claude arbeitet, derselbe Text wie in der Arbeitsanzeige.
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (e.props.hasSurvey) return next(e)
+    const p = await read($, progress)
+    const isEstimate = p.tasks.length === 0
+    // Ohne Liste und ohne Schritte (reine Antwort, fertig): nichts anzeigen.
+    if (isEstimate && !p.isWorking && p.toolCalls === 0) return next(e)
+
+    const { Box, Text } = $.ui.resolve(e)
+    const columns = e.props.bodyColumns
+    const width = barWidth(columns)
+
+    if (isEstimate) {
+      // Variante 1: keine Aufgabenliste, also keine bekannte Gesamtzahl.
+      // Der Balken füllt sich geschätzt: jeder Schritt holt 15 % des Rests,
+      // höchstens bis 95 %. Voll wird er erst, wenn Claude fertig ist.
+      // Bei Abbruch oder Fehler bleibt der Balken beim erreichten Stand stehen.
+      const estimate = Math.min(0.95, 1 - Math.pow(0.85, p.toolCalls))
+      const ended = endLabel(p)
+      const ratio = p.isWorking || ended !== undefined ? estimate : 1
+      const [filledPart, emptyPart] = bar(ratio, width)
+      const label = p.isWorking ? (spinnerText ?? 'Arbeite…') : (ended ?? 'Fertig')
+      return (
+        <Box>
+          <Text color="success">{filledPart}</Text>
+          <Text dimColor>{emptyPart}</Text>
+          <Text dimColor> · {fit(label, columns - width - 3)}</Text>
+        </Box>
+      )
+    }
+
+    const { filledPart, emptyPart, pct, done, total, state } = summary(p, width)
+    // Während der Arbeit: der aktuelle Schritt, dahinter der Text der Arbeitsanzeige.
+    const step = p.isWorking ? currentStep(p) : undefined
+    const label = state ?? ([step, spinnerText].filter(Boolean).join(' · ') || undefined)
+    const head = ` ${pct}% `
+    const count = `(${done}/${total})`
+    const room = columns - width - head.length - count.length - 3
+
+    return (
+      <Box>
+        <Text color="success">{filledPart}</Text>
+        <Text dimColor>{emptyPart}</Text>
+        <Text bold>{head}</Text>
+        <Text dimColor>
+          {count}
+          {label && room > 0 ? ` · ${fit(label, room)}` : ''}
+        </Text>
+      </Box>
+    )
+  })
+}
+
+// Ein Stand für beide Anzeigen. Solange Claude arbeitet, zählt der Abschluss
+// (die Antwort nach der letzten Aufgabe) als eigener Schritt: 100 % erst am Ende.
+const summary = (p: Progress, width: number) => {
+  const total = p.tasks.length
+  const done = p.tasks.filter(t => t.status === 'completed').length
+  const steps = p.isWorking ? total + 1 : total
+  const ratio = steps === 0 ? 0 : done / steps
+  const [filledPart, emptyPart] = bar(ratio, width)
+  const state = p.isWorking
+    ? undefined
+    : done === total
+      ? 'Fertig'
+      : (endLabel(p) ?? 'Pausiert')
+  return { filledPart, emptyPart, ratio, pct: Math.round(ratio * 100), done, total, state }
+}
+
+// Wie der letzte Turn endete, wenn nicht mit einer normalen Antwort.
+const endLabel = (p: Progress) =>
+  p.endReason === 'aborted'
+    ? 'Abgebrochen'
+    : p.endReason === 'error' || p.endReason === 'refusal'
+      ? 'Fehler'
+      : undefined
+
+// Woran Claude gerade ist: im eigenen Plan der erste offene Schritt, in der
+// Aufgabenliste die Aufgabe, die gerade läuft.
+const currentStep = (p: Progress) => {
+  const t = hasPlan(p)
+    ? p.tasks.find(x => x.status !== 'completed')
+    : p.tasks.find(x => x.status === 'in_progress')
+  return t === undefined ? undefined : (t.activeForm ?? t.subject)
+}

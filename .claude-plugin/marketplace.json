@@ -1,0 +1,16 @@
+{
+  "name": "ni3iru",
+  "owner": {
+    "name": "NI3IRU"
+  },
+  "metadata": {
+    "description": "Claude Code mods by NI3IRU."
+  },
+  "plugins": [
+    {
+      "name": "progress-bar",
+      "source": "./",
+      "description": "A green progress bar above the Claude Code prompt that shows Claude's progress."
+    }
+  ]
+}
