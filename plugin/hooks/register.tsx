@@ -56,21 +56,39 @@ const langOf = (value: unknown): Lang | undefined => {
   return (Object.keys(NAMES) as Lang[]).find(l => NAMES[l].some(n => v.startsWith(n)))
 }
 
-// PROGRESS_BAR_LANGUAGE, sonst Claude Codes Einstellung `language`, sonst die
-// Systemsprache; im Zweifel Englisch. Läuft beim Start und bei jeder neuen
-// Nachricht, so greift eine geänderte Einstellung ohne Neustart.
-async function detectLang($: EngineInterface): Promise<Lang> {
+// Was beim Start einmal feststeht: eine PROGRESS_BAR_LANGUAGE aus der Shell
+// (nicht aus den Einstellungen) und die Systemsprache. Beide ändern sich
+// während einer Sitzung nicht.
+type Fixed = { shell?: Lang; locale?: Lang }
+
+// Die Sprache aus den gemischten Einstellungen und dem, was beim Start feststand:
+// PROGRESS_BAR_LANGUAGE, dann Claude Codes Einstellung `language`, dann die
+// Systemsprache; im Zweifel Englisch.
+const pickLang = (settings: unknown, fixed: Fixed): Lang => {
+  const s = (typeof settings === 'object' && settings !== null ? settings : {}) as {
+    env?: Record<string, unknown>
+    language?: unknown
+  }
+  return langOf(s.env?.PROGRESS_BAR_LANGUAGE) ?? fixed.shell ?? langOf(s.language) ?? fixed.locale ?? 'en'
+}
+
+// Liest einmal beim Start alles, was die Sprache bestimmt.
+async function readLang($: EngineInterface): Promise<{ lang: Lang; fixed: Fixed }> {
   try {
-    return (
-      langOf(await $.env.get('PROGRESS_BAR_LANGUAGE')) ??
-      langOf(await $.settings.read({ key: 'language' })) ??
-      langOf(await $.env.get('LC_ALL')) ??
-      langOf(await $.env.get('LC_MESSAGES')) ??
-      langOf(await $.env.get('LANG')) ??
-      'en'
-    )
+    const settings = await $.settings.read()
+    const fromSettings = (settings as { env?: Record<string, unknown> }).env?.PROGRESS_BAR_LANGUAGE
+    const fixed: Fixed = {
+      // Steht die Variable in den Einstellungen, liest die Mod sie dort mit;
+      // nur eine Variable aus der Shell bleibt fest.
+      shell: fromSettings === undefined ? langOf(await $.env.get('PROGRESS_BAR_LANGUAGE')) : undefined,
+      locale:
+        langOf(await $.env.get('LC_ALL')) ??
+        langOf(await $.env.get('LC_MESSAGES')) ??
+        langOf(await $.env.get('LANG')),
+    }
+    return { lang: pickLang(settings, fixed), fixed }
   } catch {
-    return 'en'
+    return { lang: 'en', fixed: {} }
   }
 }
 
@@ -98,6 +116,7 @@ const hasPlan = (p: Progress) => p.tasks.some(isPlanTask)
 
 export const register: Register = on => {
   let lang: Lang = 'en'
+  let fixed: Fixed = {}
   const t = (): Labels => TEXT[lang]
 
   // Was die Arbeitsanzeige gerade sagt ("Running nproc"). Ein Zeichen-Hook
@@ -127,7 +146,9 @@ export const register: Register = on => {
     })
     // Die Sprache erst nach dem Werkzeug: Schlägt das Lesen fehl, bleibt es bei
     // Englisch, das Werkzeug ist trotzdem da.
-    lang = await detectLang($)
+    const read = await readLang($)
+    lang = read.lang
+    fixed = read.fixed
     return next(e)
   })
 
@@ -135,7 +156,6 @@ export const register: Register = on => {
     // Eine Nachricht, die mitten in die laufende Arbeit kommt, setzt nichts zurück.
     if (e.turnId !== undefined) return next(e)
     spinnerText = undefined
-    lang = await detectLang($)
     await update($, progress, p => ({
       // Jede Nachricht startet frisch. Nur ein unfertiger eigener Plan (etwa
       // nach einem Abbruch) bleibt stehen, damit Claude ihn fortsetzen kann.
@@ -148,6 +168,21 @@ export const register: Register = on => {
       planTouched: false,
     }))
     return next(e)
+  })
+
+  // Ändern sich die Einstellungen, liest Claude Code sie neu ein. Die Mod liest
+  // dabei nur mit, ohne selbst zu lesen oder etwas zu ändern, und übernimmt
+  // eine geänderte Sprache sofort.
+  on('settings.read', async ($, e, next) => {
+    const merged = await next(e)
+    if (e.source === undefined) {
+      const now = pickLang(merged, fixed)
+      if (now !== lang) {
+        lang = now
+        $.ui.invalidate('ui.render')
+      }
+    }
+    return merged
   })
 
   // Das eigene Werkzeug: hier beantwortet, ohne Rückfrage, da es nur anzeigt.

@@ -54,12 +54,13 @@ The bar's labels come in eight languages:
 | Português | Trabalhando… | Concluído | Pausado | Interrompido | Erro |
 | Polski | Pracuję… | Gotowe | Wstrzymano | Przerwano | Błąd |
 
-The language is chosen at the start and again with every new message, so a
-changed setting applies without a restart. The first that names a known
-language wins:
+The language is read once at the start. After that the mod reads nothing
+itself: when you change your settings, Claude Code reads them again and the
+mod picks up the new language right then, without a restart. The first that
+names a known language wins:
 
-1. `PROGRESS_BAR_LANGUAGE` (a code such as `de`, `fr` or `pt-BR`), for example
-   in `~/.claude/settings.json`:
+1. `PROGRESS_BAR_LANGUAGE` (a code such as `de`, `fr` or `pt-BR`), best in
+   `~/.claude/settings.json` (set in your shell, it applies from the next start):
 
    ```json
    { "env": { "PROGRESS_BAR_LANGUAGE": "fr" } }

@@ -56,12 +56,13 @@ Die Beschriftungen des Balkens gibt es in acht Sprachen:
 | Português | Trabalhando… | Concluído | Pausado | Interrompido | Erro |
 | Polski | Pracuję… | Gotowe | Wstrzymano | Przerwano | Błąd |
 
-Die Sprache wird beim Start und bei jeder neuen Nachricht bestimmt, eine
-geänderte Einstellung greift also ohne Neustart. Es gilt die erste Angabe, die
-eine bekannte Sprache nennt:
+Die Sprache wird einmal beim Start gelesen. Danach liest die Mod nichts mehr
+selbst: Änderst du deine Einstellungen, liest Claude Code sie neu ein, und die
+Mod übernimmt die neue Sprache sofort, ohne Neustart. Es gilt die erste Angabe,
+die eine bekannte Sprache nennt:
 
-1. `PROGRESS_BAR_LANGUAGE` (ein Code wie `de`, `fr` oder `pt-BR`), zum Beispiel
-   in `~/.claude/settings.json`:
+1. `PROGRESS_BAR_LANGUAGE` (ein Code wie `de`, `fr` oder `pt-BR`), am besten in
+   `~/.claude/settings.json` (in der Shell gesetzt, gilt sie ab dem nächsten Start):
 
    ```json
    { "env": { "PROGRESS_BAR_LANGUAGE": "de" } }

@@ -491,20 +491,41 @@ test('ein fertiger Plan verschwindet mit der nächsten Nachricht', async ($, on)
   await ui.unmount()
 })
 
-test('weitere Sprachen: Systemsprache, Einstellung in Landessprache und Ländercode', async ($, on) => {
+test('weitere Sprachen: Systemsprache', async ($, on) => {
   engine(on)
-  const settings: Record<string, string> = {}
-  const env: Record<string, string> = { LANG: 'fr_FR.UTF-8' }
-  await start($, on, settings, env)
+  await start($, on, {}, { LANG: 'fr_FR.UTF-8' })
   expect(await shows($, /Terminé/)).toContain('Terminé')
+})
 
-  // Eine geänderte Einstellung greift mit der nächsten Nachricht, ohne Neustart.
-  settings.language = 'Español'
+test('weitere Sprachen: Einstellung in Landessprache', async ($, on) => {
+  engine(on)
+  await start($, on, { language: 'Español' }, { LANG: 'fr_FR.UTF-8' })
   expect(await shows($, /Listo/)).toContain('Listo')
+})
 
-  delete settings.language
-  env.PROGRESS_BAR_LANGUAGE = 'pt-BR'
+test('PROGRESS_BAR_LANGUAGE in den Einstellungen geht vor, auch vor der Shell', async ($, on) => {
+  engine(on)
+  await start($, on, { language: 'german', env: { PROGRESS_BAR_LANGUAGE: 'pt-BR' } }, { PROGRESS_BAR_LANGUAGE: 'pl' })
   expect(await shows($, /Concluído/)).toContain('Concluído')
+})
+
+test('die Mod liest bei einer neuen Nachricht keine Einstellungen und Variablen', async ($, on) => {
+  engine(on)
+  let reads = 0
+  on('session.start', (_, e) => ({ cwd: e.cwd }) as never)
+  on('tool.register', () => ({ value: { tool: TOOL } }) as never)
+  on('settings.read', () => {
+    reads++
+    return { value: {} } as never
+  })
+  on('env.get', () => {
+    reads++
+    return { value: undefined } as never
+  })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true } as never)
+  const atStart = reads
+  for (let i = 0; i < 3; i++) await finished($)
+  expect(reads).toBe(atStart)
 })
 
 test('eine unbekannte Spracheinstellung fällt auf die Systemsprache zurück', async ($, on) => {
