@@ -31,7 +31,9 @@ Woher der Fortschritt kommt, in dieser Reihenfolge:
 Die Antwort nach der letzten Aufgabe zählt als eigener Schritt: 100 % erst,
 wenn Claude wirklich fertig ist. Bei Abbruch oder Fehler zeigt der Balken
 „Abgebrochen“ bzw. „Fehler“. Jede neue Nachricht startet mit einem leeren Balken,
-außer sie kommt mitten in Claudes Arbeit. Subagenten zählen nicht mit: ihre
+außer sie kommt mitten in Claudes Arbeit. Ein unfertiger Plan (etwa nach einem
+Abbruch) bleibt stehen, damit Claude ihn fortsetzen kann; fasst Claude ihn in
+der nächsten Antwort nicht an, verschwindet er. Subagenten zählen nicht mit: ihre
 Schritte, Aufgaben und ihr Ende ändern den Balken nicht.
 
 ## Sprache
@@ -65,6 +67,20 @@ claude plugin install progress-bar --marketplace NI3IRU/progress-bar
 
 In der Desktop-App: **+** neben dem Eingabefeld → **Plugins** → **Add marketplace**
 mit `NI3IRU/progress-bar`, dann **Add plugin**.
+
+## Entwicklung
+
+Die Mod liegt in `plugin/`, die Tests in `tests/`, so kopiert eine Installation
+nur, was die Mod braucht. Die Tests laufen mit:
+
+```
+./scripts/test.sh
+```
+
+Die Typdefinitionen für `claude-code` schreibt Claude Code selbst, sobald es
+die Mod lädt (zum Beispiel mit `claude --plugin-dir plugin`), nach
+`plugin/.claude-plugin/types/`, zusammen mit einer `tsconfig.json`; git
+ignoriert beide.
 
 ## Lizenz
 

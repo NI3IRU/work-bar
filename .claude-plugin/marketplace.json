@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "progress-bar",
-      "source": "./",
+      "source": "./plugin",
       "description": "A green progress bar above the Claude Code prompt that shows Claude's progress."
     }
   ]

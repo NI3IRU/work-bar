@@ -40,6 +40,8 @@ Use it for any task with 3 or more steps (tool calls, edits, checks):
 1. Before starting, call it once with {"plan": ["step", ...]}: short step names, in order.
 2. Each time a step is finished, call it with {"done": "<step name>"} (or its 1-based number).
 3. If the plan changes, send a new plan; finished steps with the same name stay finished.
+An unfinished plan from an earlier message stays shown: continue it with "done",
+or send a new plan when the work is different.
 Skip it for simple answers and single-step work. It only updates the display:
 do not mention the bar or these calls in your reply.`
 
@@ -104,14 +106,16 @@ export const register: Register = on => {
     // Eine Nachricht, die mitten in die laufende Arbeit kommt, setzt nichts zurück.
     if (e.turnId !== undefined) return next(e)
     spinnerText = undefined
-    await update($, progress, () => ({
-      // Jede Nachricht startet frisch, auch eine liegengebliebene Liste
-      // verschwindet. Arbeitet Claude an alten Aufgaben weiter, kommen sie
-      // mit ihrem nächsten TaskUpdate wieder dazu.
-      tasks: [],
+    await update($, progress, p => ({
+      // Jede Nachricht startet frisch. Nur ein unfertiger eigener Plan (etwa
+      // nach einem Abbruch) bleibt stehen, damit Claude ihn fortsetzen kann.
+      // Eine liegengebliebene Aufgabenliste verschwindet; arbeitet Claude an
+      // alten Aufgaben weiter, kommen sie mit ihrem nächsten TaskUpdate wieder.
+      tasks: hasPlan(p) && p.tasks.some(t => t.status !== 'completed') ? p.tasks.filter(isPlanTask) : [],
       isWorking: true,
       toolCalls: 0,
       endReason: undefined,
+      planTouched: false,
     }))
     return next(e)
   })
@@ -136,7 +140,7 @@ export const register: Register = on => {
         if (left > 0) wasDone.set(title, left - 1)
         return { id: `plan:${i}`, subject: title, status: left > 0 ? 'completed' : 'pending' }
       })
-      await update($, progress, q => ({ ...q, isWorking: true, tasks }))
+      await update($, progress, q => ({ ...q, isWorking: true, planTouched: true, tasks }))
       return { result: `Plan set: ${tasks.length} steps.` }
     }
 
@@ -153,6 +157,7 @@ export const register: Register = on => {
       }
       await update($, progress, q => ({
         ...q,
+        planTouched: true,
         tasks: q.tasks.map(t => (t.id === target.id ? { ...t, status: 'completed' as const } : t)),
       }))
       const done = p.tasks.filter(t => t.status === 'completed' || t.id === target.id).length
@@ -168,8 +173,14 @@ export const register: Register = on => {
     await update($, progress, p => ({ ...p, isWorking: true, toolCalls: p.toolCalls + 1 }))
     const ran = await next(e)
     if (ran.deny !== undefined || ran.isError) return ran
-    // Hat Claude einen eigenen Plan gemeldet, hat er Vorrang vor der Aufgabenliste.
-    if (hasPlan(await read($, progress))) return ran
+    if (e.tool !== 'TodoWrite' && e.tool !== 'TaskCreate' && e.tool !== 'TaskUpdate') return ran
+    // Hat Claude in diesem Turn einen eigenen Plan gemeldet, hat er Vorrang vor
+    // der Aufgabenliste. Ein alter Plan aus einer früheren Nachricht weicht ihr.
+    const now = await read($, progress)
+    if (hasPlan(now)) {
+      if (now.planTouched) return ran
+      await update($, progress, p => ({ ...p, tasks: p.tasks.filter(t => !isPlanTask(t)) }))
+    }
 
     if (e.tool === 'TodoWrite') {
       const tasks: Task[] = e.todos.map((t, i) => ({
@@ -226,11 +237,15 @@ export const register: Register = on => {
       ...p,
       isWorking: false,
       endReason,
-      // Normal fertig: ein vergessener letzter Haken im eigenen Plan zählt als erledigt.
       tasks:
-        endReason === 'answer' && hasPlan(p)
-          ? p.tasks.map(t => (isPlanTask(t) ? { ...t, status: 'completed' as const } : t))
-          : p.tasks,
+        endReason !== 'answer' || !hasPlan(p)
+          ? p.tasks
+          : p.planTouched
+            ? // Normal fertig: ein vergessener letzter Haken zählt als erledigt.
+              p.tasks.map(t => (isPlanTask(t) ? { ...t, status: 'completed' as const } : t))
+            : // Ein alter Plan, den Claude diesmal nicht angefasst hat, gehörte
+              // nicht zu dieser Antwort: er verschwindet.
+              p.tasks.filter(t => !isPlanTask(t)),
     }))
     return next(e)
   })

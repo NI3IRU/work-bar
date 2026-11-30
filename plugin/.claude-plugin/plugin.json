@@ -1,6 +1,6 @@
 {
   "name": "progress-bar",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "A green progress bar above the Claude Code prompt that shows Claude's progress.",
   "author": {
     "name": "NI3IRU"

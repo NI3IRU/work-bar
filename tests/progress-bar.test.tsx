@@ -435,3 +435,58 @@ test('ohne deutsche Hinweise ist die Mod englisch', async ($, on) => {
   await start($, on, {}, { LANG: 'C.UTF-8' })
   expect(await shows($, /Done/)).toContain('Done')
 })
+
+const abortedPlan = async ($: Parameters<TestBody>[0]) => {
+  await $.prompt.submit({ text: 'los' } as never)
+  await $.tool.call({ tool: TOOL, plan: ['A', 'B', 'C'] } as never)
+  await $.tool.call({ tool: TOOL, done: 'A' } as never)
+  await $.turn.complete(aborted)
+  await $.prompt.submit({ text: 'mach weiter' } as never)
+}
+
+test('ein unfertiger Plan bleibt über die nächste Nachricht stehen und lässt sich fortsetzen', async ($, on) => {
+  await german($, on)
+  await abortedPlan($)
+  const carried = await $.ui.mount(band('desktop'))
+  expect(await label(carried)).toContain('(1/3)')
+  expect(await carried.find({ type: 'Text', text: /Abgebrochen/ })).toBeUndefined()
+  await carried.unmount()
+
+  await $.tool.call({ tool: TOOL, done: 'B' } as never)
+  await $.turn.complete(turnEnd)
+  const done = await $.ui.mount(band('desktop'))
+  expect(await label(done)).toContain('(3/3) · Fertig')
+  await done.unmount()
+})
+
+test('fasst Claude den alten Plan nicht an, verschwindet er am Ende', async ($, on) => {
+  await german($, on)
+  await abortedPlan($)
+  await $.tool.call({ tool: 'Bash', command: 'true' })
+  await $.turn.complete(turnEnd)
+  const ui = await $.ui.mount(band('desktop'))
+  expect(await ui.find({ type: 'Text', text: /%/ })).toBeUndefined()
+  expect((await ui.find({ type: 'Text', text: /Fertig/ }))?.text).toContain('Fertig')
+  await ui.unmount()
+})
+
+test('eine neue Aufgabenliste ersetzt einen alten Plan', async ($, on) => {
+  await german($, on)
+  await abortedPlan($)
+  await $.tool.call({ tool: 'TaskCreate', subject: 'Neu', description: 'x' })
+  const ui = await $.ui.mount(band('desktop'))
+  expect(await label(ui)).toContain('(0/1)')
+  await ui.unmount()
+})
+
+test('ein fertiger Plan verschwindet mit der nächsten Nachricht', async ($, on) => {
+  await german($, on)
+  await $.prompt.submit({ text: 'los' } as never)
+  await $.tool.call({ tool: TOOL, plan: ['A', 'B'] } as never)
+  await $.tool.call({ tool: TOOL, done: 'A' } as never)
+  await $.turn.complete(turnEnd)
+  await $.prompt.submit({ text: 'was anderes' } as never)
+  const ui = await $.ui.mount(band('desktop'))
+  expect(await ui.find({ type: 'Text', text: /%/ })).toBeUndefined()
+  await ui.unmount()
+})

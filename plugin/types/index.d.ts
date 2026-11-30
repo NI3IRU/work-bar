@@ -6,6 +6,8 @@ export type Progress = {
   toolCalls: number
   /** Wie der letzte Turn endete; leer, solange Claude arbeitet. */
   endReason?: 'answer' | 'aborted' | 'refusal' | 'error'
+  /** Ob Claude den Plan in diesem Turn gemeldet oder abgehakt hat. */
+  planTouched?: boolean
 }
 
 declare module 'claude-code' {

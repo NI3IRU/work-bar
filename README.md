@@ -1,4 +1,4 @@
-<img src=".claude-plugin/icon.png" alt="" width="96" align="right">
+<img src="plugin/.claude-plugin/icon.png" alt="" width="96" align="right">
 
 # progress-bar
 
@@ -33,7 +33,9 @@ In this order:
 The answer after the last step counts as a step of its own, so the bar reaches
 100 % only when Claude is really done. If you stop Claude or an error occurs,
 the bar keeps where it got to and says so. Every new message starts with an
-empty bar, unless you send it while Claude is still working. Subagents are not
+empty bar, unless you send it while Claude is still working. An unfinished plan
+(for example after you stopped Claude) stays shown, so Claude can continue it;
+if Claude's next answer does not touch it, it disappears. Subagents are not
 counted: their steps, tasks and their end do not change the bar.
 
 ## Language
@@ -66,6 +68,20 @@ claude plugin install progress-bar --marketplace NI3IRU/progress-bar
 
 In the desktop app: **+** next to the prompt → **Plugins** → **Add marketplace**
 with `NI3IRU/progress-bar`, then **Add plugin**.
+
+## Development
+
+The mod lives in `plugin/`, the tests in `tests/`, so an install only copies
+what the mod needs. Run the tests with:
+
+```
+./scripts/test.sh
+```
+
+The type definitions for `claude-code` are written by Claude Code itself when
+it loads the mod (for example with `claude --plugin-dir plugin`), into
+`plugin/.claude-plugin/types/` together with a `tsconfig.json`; both are
+ignored by git.
 
 ## License
 
