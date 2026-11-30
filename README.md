@@ -68,7 +68,9 @@ names a known language wins:
    ```
 
 2. Claude Code's `language` setting (`german`, `Français`, `es`, …).
-3. The system locale (`LC_ALL`, `LC_MESSAGES`, `LANG`, e.g. `it_IT.UTF-8`).
+3. The system locale (`LC_ALL`, `LC_MESSAGES`, `LANG`, e.g. `it_IT.UTF-8`); set
+   under `env` in the settings, these win over the system's and follow changes
+   live too.
 4. Otherwise English.
 
 Missing your language? Open an issue or a pull request on GitHub: it is one line

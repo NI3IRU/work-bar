@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.3
+
+- `LC_ALL`, `LC_MESSAGES` and `LANG` set under `env` in the settings now win
+  over the system's, follow changes right away and no longer stick after they
+  are removed.
+
 ## 0.6.2
 
 - Fixed: after `PROGRESS_BAR_LANGUAGE` was removed from the settings, the bar

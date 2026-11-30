@@ -70,7 +70,9 @@ die eine bekannte Sprache nennt:
    ```
 
 2. Claude Codes Einstellung `language` (`german`, `Deutsch`, `fr`, …).
-3. Die Systemsprache (`LC_ALL`, `LC_MESSAGES`, `LANG`, z. B. `de_DE.UTF-8`).
+3. Die Systemsprache (`LC_ALL`, `LC_MESSAGES`, `LANG`, z. B. `de_DE.UTF-8`);
+   stehen diese unter `env` in den Einstellungen, gehen sie vor die des Systems
+   und folgen Änderungen ebenfalls sofort.
 4. Sonst Englisch.
 
 Deine Sprache fehlt? Schlag sie auf GitHub vor (Issue oder Pull Request): Es ist

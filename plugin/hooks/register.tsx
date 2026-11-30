@@ -56,34 +56,46 @@ const langOf = (value: unknown): Lang | undefined => {
   return (Object.keys(NAMES) as Lang[]).find(l => NAMES[l].some(n => v.startsWith(n)))
 }
 
-// Was beim Start einmal feststeht: die Systemsprache. Sie ändert sich während
-// einer Sitzung nicht.
-type Fixed = { locale?: Lang }
+// Die Variablen der Systemsprache, wichtigste zuerst.
+const LOCALE_KEYS = ['LC_ALL', 'LC_MESSAGES', 'LANG'] as const
+type LocaleKey = (typeof LOCALE_KEYS)[number]
+
+// Was beim Start einmal feststeht: die Systemsprache aus der Umgebung des
+// Prozesses, aber nur für Variablen, die nicht in den Einstellungen stehen.
+type Fixed = Partial<Record<LocaleKey, string>>
+
+type SettingsView = { env?: Record<string, unknown>; language?: unknown }
+const view = (settings: unknown): SettingsView =>
+  (typeof settings === 'object' && settings !== null ? settings : {}) as SettingsView
 
 // Die Sprache aus den gemischten Einstellungen und der Systemsprache:
-// PROGRESS_BAR_LANGUAGE aus den Einstellungen, dann Claude Codes Einstellung
-// `language`, dann die Systemsprache; im Zweifel Englisch.
-// PROGRESS_BAR_LANGUAGE zählt nur aus den Einstellungen, nicht aus der
-// Umgebung des Prozesses: Claude Code lässt eine Variable dort stehen, auch
-// wenn sie aus den Einstellungen gelöscht wird, und die Sprache bliebe hängen.
+// PROGRESS_BAR_LANGUAGE, dann Claude Codes Einstellung `language`, dann die
+// Systemsprache; im Zweifel Englisch.
+// Variablen zählen zuerst aus den Einstellungen: Claude Code lässt eine
+// Variable in der Umgebung des Prozesses stehen, auch wenn sie aus den
+// Einstellungen gelöscht wird, und die Sprache bliebe sonst hängen.
+// PROGRESS_BAR_LANGUAGE zählt deshalb nur aus den Einstellungen.
 const pickLang = (settings: unknown, fixed: Fixed): Lang => {
-  const s = (typeof settings === 'object' && settings !== null ? settings : {}) as {
-    env?: Record<string, unknown>
-    language?: unknown
+  const s = view(settings)
+  const fromSettings = langOf(s.env?.PROGRESS_BAR_LANGUAGE) ?? langOf(s.language)
+  if (fromSettings !== undefined) return fromSettings
+  for (const key of LOCALE_KEYS) {
+    const value = s.env !== undefined && key in s.env ? s.env[key] : fixed[key]
+    const lang = langOf(value)
+    if (lang !== undefined) return lang
   }
-  return langOf(s.env?.PROGRESS_BAR_LANGUAGE) ?? langOf(s.language) ?? fixed.locale ?? 'en'
+  return 'en'
 }
 
 // Liest einmal beim Start alles, was die Sprache bestimmt.
 async function readLang($: EngineInterface): Promise<{ lang: Lang; fixed: Fixed }> {
   try {
     const settings = await $.settings.read()
-    const fixed: Fixed = {
-      locale:
-        langOf(await $.env.get('LC_ALL')) ??
-        langOf(await $.env.get('LC_MESSAGES')) ??
-        langOf(await $.env.get('LANG')),
-    }
+    const env = view(settings).env ?? {}
+    const fixed: Fixed = {}
+    if (!('LC_ALL' in env)) fixed.LC_ALL = await $.env.get('LC_ALL')
+    if (!('LC_MESSAGES' in env)) fixed.LC_MESSAGES = await $.env.get('LC_MESSAGES')
+    if (!('LANG' in env)) fixed.LANG = await $.env.get('LANG')
     return { lang: pickLang(settings, fixed), fixed }
   } catch {
     return { lang: 'en', fixed: {} }

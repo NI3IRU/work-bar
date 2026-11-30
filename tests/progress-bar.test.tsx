@@ -552,3 +552,21 @@ test('eine unbekannte Systemsprache ist Englisch', async ($, on) => {
   await start($, on, {}, { LANG: 'ja_JP.UTF-8' })
   expect(await shows($, /Done/)).toContain('Done')
 })
+
+test('die Systemsprache zählt zuerst aus den Einstellungen', async ($, on) => {
+  engine(on)
+  await start($, on, { env: { LANG: 'nl_NL.UTF-8' } }, { LANG: 'en_US.UTF-8' })
+  expect(await shows($, /Klaar/)).toContain('Klaar')
+})
+
+test('LC_ALL aus den Einstellungen geht vor LANG aus dem System', async ($, on) => {
+  engine(on)
+  await start($, on, { env: { LC_ALL: 'pl_PL.UTF-8' } }, { LANG: 'de_DE.UTF-8' })
+  expect(await shows($, /Gotowe/)).toContain('Gotowe')
+})
+
+test('eine leere Variable in den Einstellungen überdeckt die des Systems', async ($, on) => {
+  engine(on)
+  await start($, on, { env: { LANG: '' } }, { LANG: 'de_DE.UTF-8' })
+  expect(await shows($, /Done/)).toContain('Done')
+})
