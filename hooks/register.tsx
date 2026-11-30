@@ -18,6 +18,16 @@ const bar = (ratio: number, width: number) => {
 const fit = (text: string, room: number) =>
   room <= 0 ? '' : text.length <= room ? text : room === 1 ? '…' : `${text.slice(0, room - 1)}…`
 
+// Die Beschriftungen des Balkens, auf Englisch und Deutsch.
+const TEXT = {
+  en: { working: 'Working…', done: 'Done', paused: 'Paused', aborted: 'Stopped', error: 'Error', task: 'Task' },
+  de: { working: 'Arbeite…', done: 'Fertig', paused: 'Pausiert', aborted: 'Abgebrochen', error: 'Fehler', task: 'Aufgabe' },
+} as const
+type Lang = keyof typeof TEXT
+type Labels = (typeof TEXT)[Lang]
+
+const isGerman = (value: unknown) => typeof value === 'string' && /^(de([-_.@]|$)|german|deutsch)/i.test(value.trim())
+
 // Das eigene Werkzeug, über das Claude seinen Plan meldet.
 const TOOL = 'mcp__progress-bar__progress'
 
@@ -38,7 +48,13 @@ do not mention the bar or these calls in your reply.`
 const isPlanTask = (t: Task) => t.id.startsWith('plan:')
 const hasPlan = (p: Progress) => p.tasks.some(isPlanTask)
 
-export const register: Register = on => {
+export const register: Register = (on, options) => {
+  // Fest eingestellt (en/de) oder "auto": dann beim Start aus Claude Codes
+  // Spracheinstellung, sonst aus der Systemsprache; im Zweifel Englisch.
+  const chosen = options.language
+  let lang: Lang = chosen === 'de' ? 'de' : 'en'
+  const t = (): Labels => TEXT[lang]
+
   // Was die Arbeitsanzeige gerade sagt ("Running nproc"). Ein Zeichen-Hook
   // darf keinen $.state schreiben, also hält das Modul den Text selbst und
   // lässt den Balken neu zeichnen, sobald er sich ändert.
@@ -64,6 +80,21 @@ export const register: Register = on => {
         },
       },
     })
+    // Die Sprache erst nach dem Werkzeug: Schlägt das Lesen fehl, bleibt es bei
+    // Englisch, das Werkzeug ist trotzdem da.
+    if (chosen !== 'en' && chosen !== 'de') {
+      try {
+        const setting = await $.settings.read({ key: 'language' })
+        const locale =
+          (await $.env.get('LC_ALL')) || (await $.env.get('LC_MESSAGES')) || (await $.env.get('LANG'))
+        lang =
+          typeof setting === 'string' && setting.trim() !== ''
+            ? isGerman(setting) ? 'de' : 'en'
+            : isGerman(locale) ? 'de' : 'en'
+      } catch {
+        lang = 'en'
+      }
+    }
     return next(e)
   })
 
@@ -165,7 +196,7 @@ export const register: Register = on => {
                   ...p.tasks,
                   {
                     id: taskId,
-                    subject: subject ?? `Aufgabe ${taskId}`,
+                    subject: subject ?? `${t().task} ${taskId}`,
                     activeForm,
                     status: (status as TaskStatus | undefined) ?? 'pending',
                   },
@@ -232,10 +263,10 @@ export const register: Register = on => {
       // höchstens bis 95 %. Voll wird er erst, wenn Claude fertig ist.
       // Bei Abbruch oder Fehler bleibt der Balken beim erreichten Stand stehen.
       const estimate = Math.min(0.95, 1 - Math.pow(0.85, p.toolCalls))
-      const ended = endLabel(p)
+      const ended = endLabel(p, t())
       const ratio = p.isWorking || ended !== undefined ? estimate : 1
       const [filledPart, emptyPart] = bar(ratio, width)
-      const label = p.isWorking ? (spinnerText ?? 'Arbeite…') : (ended ?? 'Fertig')
+      const label = p.isWorking ? (spinnerText ?? t().working) : (ended ?? t().done)
       return (
         <Box>
           <Text color="success">{filledPart}</Text>
@@ -245,7 +276,7 @@ export const register: Register = on => {
       )
     }
 
-    const { filledPart, emptyPart, pct, done, total, state } = summary(p, width)
+    const { filledPart, emptyPart, pct, done, total, state } = summary(p, width, t())
     // Während der Arbeit: der aktuelle Schritt, dahinter der Text der Arbeitsanzeige.
     const step = p.isWorking ? currentStep(p) : undefined
     const label = state ?? ([step, spinnerText].filter(Boolean).join(' · ') || undefined)
@@ -269,7 +300,7 @@ export const register: Register = on => {
 
 // Ein Stand für beide Anzeigen. Solange Claude arbeitet, zählt der Abschluss
 // (die Antwort nach der letzten Aufgabe) als eigener Schritt: 100 % erst am Ende.
-const summary = (p: Progress, width: number) => {
+const summary = (p: Progress, width: number, text: Labels) => {
   const total = p.tasks.length
   const done = p.tasks.filter(t => t.status === 'completed').length
   const steps = p.isWorking ? total + 1 : total
@@ -278,17 +309,17 @@ const summary = (p: Progress, width: number) => {
   const state = p.isWorking
     ? undefined
     : done === total
-      ? 'Fertig'
-      : (endLabel(p) ?? 'Pausiert')
+      ? text.done
+      : (endLabel(p, text) ?? text.paused)
   return { filledPart, emptyPart, ratio, pct: Math.round(ratio * 100), done, total, state }
 }
 
 // Wie der letzte Turn endete, wenn nicht mit einer normalen Antwort.
-const endLabel = (p: Progress) =>
+const endLabel = (p: Progress, text: Labels) =>
   p.endReason === 'aborted'
-    ? 'Abgebrochen'
+    ? text.aborted
     : p.endReason === 'error' || p.endReason === 'refusal'
-      ? 'Fehler'
+      ? text.error
       : undefined
 
 // Woran Claude gerade ist: im eigenen Plan der erste offene Schritt, in der

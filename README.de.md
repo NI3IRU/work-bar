@@ -34,6 +34,18 @@ wenn Claude wirklich fertig ist. Bei Abbruch oder Fehler zeigt der Balken
 außer sie kommt mitten in Claudes Arbeit. Subagenten zählen nicht mit: ihre
 Schritte, Aufgaben und ihr Ende ändern den Balken nicht.
 
+## Sprache
+
+Die Beschriftungen des Balkens gibt es auf Deutsch und Englisch
+(*Arbeite…/Working…*, *Fertig/Done*, *Pausiert/Paused*,
+*Abgebrochen/Stopped*, *Fehler/Error*). Die Option `language` entscheidet:
+
+- `auto` (Standard): Deutsch, wenn Claude Codes Einstellung `language` oder die
+  Systemsprache (`LC_ALL`, `LC_MESSAGES`, `LANG`) Deutsch ist, sonst Englisch.
+- `en` oder `de`: immer diese Sprache.
+
+Ändern lässt sie sich im Einstellungsmenü von Claude Code (`/config`).
+
 ## Installation
 
 Im Terminal, am Eingabefeld von Claude Code:

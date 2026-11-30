@@ -36,9 +36,16 @@ the bar keeps where it got to and says so. Every new message starts with an
 empty bar, unless you send it while Claude is still working. Subagents are not
 counted: their steps, tasks and their end do not change the bar.
 
-> The bar's labels are currently in German: *Arbeite…* (working),
-> *Fertig* (done), *Pausiert* (paused), *Abgebrochen* (stopped),
-> *Fehler* (error).
+## Language
+
+The bar's labels (*Working…*, *Done*, *Paused*, *Stopped*, *Error*) come in
+English and German. The `language` option decides:
+
+- `auto` (default): German when Claude Code's `language` setting or the system
+  locale (`LC_ALL`, `LC_MESSAGES`, `LANG`) is German, otherwise English.
+- `en` or `de`: always that language.
+
+Change it in Claude Code's config menu (`/config`).
 
 ## Install
 
