@@ -75,8 +75,10 @@ die eine bekannte Sprache nennt:
    und folgen Änderungen ebenfalls sofort.
 4. Sonst Englisch.
 
-Deine Sprache fehlt? Schlag sie auf GitHub vor (Issue oder Pull Request): Es ist
-eine Zeile in `plugin/hooks/register.tsx`.
+Deine Sprache fehlt? Schlag sie auf GitHub vor (Issue oder Pull Request). In
+`plugin/hooks/register.tsx` sind es zwei Zeilen: die Beschriftungen in `TEXT`
+und in `NAMES` die Namen, unter denen Claude Codes Einstellung `language` sie
+nennen kann.
 
 ## Installation
 

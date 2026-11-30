@@ -73,8 +73,9 @@ names a known language wins:
    live too.
 4. Otherwise English.
 
-Missing your language? Open an issue or a pull request on GitHub: it is one line
-in `plugin/hooks/register.tsx`.
+Missing your language? Open an issue or a pull request on GitHub. In
+`plugin/hooks/register.tsx` it takes two lines: the labels in `TEXT` and the
+names Claude Code's `language` setting may use for it in `NAMES`.
 
 ## Install
 
