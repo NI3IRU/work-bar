@@ -9,9 +9,10 @@ Claude works:
 
 <img src="assets/preview.png" alt="Green progress bar above the prompt: 50% (3/5) · Reviewing code · Running nproc" width="640">
 
-- After the bar: the percentage, the finished/total steps, the current step,
-  and the text Claude's working indicator shows right now.
-- After the turn the bar stays with its final state until your next message.
+- After the bar: the percentage, the finished and total steps, the current
+  step, and the text Claude's status line shows right now (e.g. "Running nproc").
+- After Claude's answer the bar stays with its final state until your next
+  message.
 - On narrow screens the bar gets shorter (8 to 24 characters) and the text is
   cut off, so the line never wraps.
 
@@ -97,10 +98,15 @@ what the mod needs. Run the tests with:
 ./scripts/test.sh
 ```
 
-The type definitions for `claude-code` are written by Claude Code itself when
-it loads the mod (for example with `claude --plugin-dir plugin`), into
-`plugin/.claude-plugin/types/` together with a `tsconfig.json`; both are
-ignored by git.
+Claude Code writes the type definitions for `claude-code` to
+`plugin/.claude-plugin/types/` when it loads the mod while you develop it.
+For your editor to find them, add a `tsconfig.json` in `plugin/`:
+
+```json
+{ "extends": "./.claude-plugin/types/tsconfig.json" }
+```
+
+Both are ignored by git.
 
 ## License
 

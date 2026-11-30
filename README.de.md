@@ -1,23 +1,27 @@
+<img src="plugin/.claude-plugin/icon.png" alt="" width="96" align="right">
+
 # progress-bar
 
 [English](README.md) · **Deutsch**
 
-Eine Mod für Claude Code, die den Fortschritt von Claudes Aufgabenliste
-(TaskCreate / TaskUpdate / TodoWrite) anzeigt:
+Eine Mod für Claude Code, die einen grünen Fortschrittsbalken über dem
+Eingabefeld zeigt, während Claude arbeitet:
 
-- **Über dem Eingabefeld:** ein grüner Balken mit Prozent, Anzahl und dem Text,
-  den die Arbeitsanzeige gerade zeigt. Nach dem Turn bleibt er mit dem Endstand
-  („Fertig“ oder „Pausiert“) stehen, bis zur nächsten Nachricht.
+<img src="assets/preview-de.png" alt="Grüner Fortschrittsbalken über dem Eingabefeld: 50% (3/5) · Code durchsehen · Running nproc" width="640">
 
-  <img src="assets/preview-de.png" alt="Grüner Fortschrittsbalken über dem Eingabefeld: 50% (3/5) · Code durchsehen · Running nproc" width="640">
+- Hinter dem Balken stehen die Prozent, die erledigten und alle Schritte, der
+  aktuelle Schritt und der Text, den Claudes Statuszeile gerade zeigt
+  (z. B. „Running nproc“).
+- Nach Claudes Antwort bleibt der Balken mit dem Endstand stehen, bis du die
+  nächste Nachricht schickst.
+- Auf schmalen Bildschirmen wird der Balken kürzer (8 bis 24 Zeichen) und der
+  Text gekürzt, damit die Zeile nicht umbricht.
 
-  Hinter dem Balken steht der aktuelle Schritt, danach der Text der
-  Arbeitsanzeige. Auf schmalen Bildschirmen wird der Balken kürzer (8 bis 24
-  Zeichen) und der Text gekürzt, damit die Zeile nicht umbricht.
+## Woher der Fortschritt kommt
 
-Woher der Fortschritt kommt, in dieser Reihenfolge:
+In dieser Reihenfolge:
 
-1. **Claudes Plan:** Die Mod gibt Claude ein eigenes Werkzeug
+1. **Claudes Plan.** Die Mod gibt Claude ein eigenes Werkzeug
    (`mcp__progress-bar__progress`). Bei Arbeit mit 3 oder mehr Schritten meldet
    Claude damit zuerst den Plan (`{"plan": [...]}`) und dann jeden erledigten
    Schritt (`{"done": "<Schritt>"}`). Ein unbekannter Schritt wird abgelehnt,
@@ -25,16 +29,17 @@ Woher der Fortschritt kommt, in dieser Reihenfolge:
    gelten alle Schritte des Plans als erledigt.
 2. **Claudes Aufgabenliste** (TaskCreate / TaskUpdate / TodoWrite), nur wenn
    es keinen Plan gibt.
-3. **Schätzung:** Ohne Plan und Liste füllt sich der Balken mit jedem Schritt
-   (je 15 % des Rests, höchstens 95 %), ohne Prozentzahl.
+3. **Eine Schätzung.** Ohne Plan und Liste füllt sich der Balken mit jedem
+   Schritt (je 15 % des Rests, höchstens 95 %), ohne Prozentzahl.
 
-Die Antwort nach der letzten Aufgabe zählt als eigener Schritt: 100 % erst,
-wenn Claude wirklich fertig ist. Bei Abbruch oder Fehler zeigt der Balken
-„Abgebrochen“ bzw. „Fehler“. Jede neue Nachricht startet mit einem leeren Balken,
-außer sie kommt mitten in Claudes Arbeit. Ein unfertiger Plan (etwa nach einem
-Abbruch) bleibt stehen, damit Claude ihn fortsetzen kann; fasst Claude ihn in
-der nächsten Antwort nicht an, verschwindet er. Subagenten zählen nicht mit: ihre
-Schritte, Aufgaben und ihr Ende ändern den Balken nicht.
+Die Antwort nach dem letzten Schritt zählt als eigener Schritt: 100 % erst,
+wenn Claude wirklich fertig ist. Hältst du Claude an oder tritt ein Fehler auf,
+bleibt der Balken beim erreichten Stand stehen und sagt das. Jede neue Nachricht
+startet mit einem leeren Balken, außer du schickst sie, während Claude noch
+arbeitet. Ein unfertiger Plan (etwa nachdem du Claude angehalten hast) bleibt
+stehen, damit Claude ihn fortsetzen kann; fasst Claude ihn in der nächsten
+Antwort nicht an, verschwindet er. Subagenten zählen nicht mit: ihre Schritte,
+Aufgaben und ihr Ende ändern den Balken nicht.
 
 ## Sprache
 
@@ -95,10 +100,15 @@ nur, was die Mod braucht. Die Tests laufen mit:
 ./scripts/test.sh
 ```
 
-Die Typdefinitionen für `claude-code` schreibt Claude Code selbst, sobald es
-die Mod lädt (zum Beispiel mit `claude --plugin-dir plugin`), nach
-`plugin/.claude-plugin/types/`, zusammen mit einer `tsconfig.json`; git
-ignoriert beide.
+Die Typdefinitionen für `claude-code` schreibt Claude Code selbst nach
+`plugin/.claude-plugin/types/`, sobald es die Mod beim Entwickeln lädt.
+Damit dein Editor sie findet, lege in `plugin/` eine `tsconfig.json` an:
+
+```json
+{ "extends": "./.claude-plugin/types/tsconfig.json" }
+```
+
+git ignoriert beide.
 
 ## Lizenz
 
