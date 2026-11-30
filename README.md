@@ -40,17 +40,36 @@ counted: their steps, tasks and their end do not change the bar.
 
 ## Language
 
-The bar's labels (*Working…*, *Done*, *Paused*, *Stopped*, *Error*) come in
-English and German:
+The bar's labels come in eight languages:
 
-- By default: German when Claude Code's `language` setting or the system
-  locale (`LC_ALL`, `LC_MESSAGES`, `LANG`) is German, otherwise English.
-- To fix the language, set `PROGRESS_BAR_LANGUAGE` to `en` or `de`, for
-  example in `~/.claude/settings.json`:
+| Language | Working | Done | Paused | Stopped | Error |
+|---|---|---|---|---|---|
+| English | Working… | Done | Paused | Stopped | Error |
+| Deutsch | Arbeite… | Fertig | Pausiert | Abgebrochen | Fehler |
+| Français | En cours… | Terminé | En pause | Interrompu | Erreur |
+| Español | Trabajando… | Listo | En pausa | Cancelado | Error |
+| Italiano | In corso… | Fatto | In pausa | Interrotto | Errore |
+| Nederlands | Bezig… | Klaar | Gepauzeerd | Afgebroken | Fout |
+| Português | Trabalhando… | Concluído | Pausado | Interrompido | Erro |
+| Polski | Pracuję… | Gotowe | Wstrzymano | Przerwano | Błąd |
 
-  ```json
-  { "env": { "PROGRESS_BAR_LANGUAGE": "de" } }
-  ```
+The language is chosen at the start and again with every new message, so a
+changed setting applies without a restart. The first that names a known
+language wins:
+
+1. `PROGRESS_BAR_LANGUAGE` (a code such as `de`, `fr` or `pt-BR`), for example
+   in `~/.claude/settings.json`:
+
+   ```json
+   { "env": { "PROGRESS_BAR_LANGUAGE": "fr" } }
+   ```
+
+2. Claude Code's `language` setting (`german`, `Français`, `es`, …).
+3. The system locale (`LC_ALL`, `LC_MESSAGES`, `LANG`, e.g. `it_IT.UTF-8`).
+4. Otherwise English.
+
+Missing your language? Open an issue or a pull request on GitHub: it is one line
+in `plugin/hooks/register.tsx`.
 
 ## Install
 

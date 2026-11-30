@@ -490,3 +490,31 @@ test('ein fertiger Plan verschwindet mit der nächsten Nachricht', async ($, on)
   expect(await ui.find({ type: 'Text', text: /%/ })).toBeUndefined()
   await ui.unmount()
 })
+
+test('weitere Sprachen: Systemsprache, Einstellung in Landessprache und Ländercode', async ($, on) => {
+  engine(on)
+  const settings: Record<string, string> = {}
+  const env: Record<string, string> = { LANG: 'fr_FR.UTF-8' }
+  await start($, on, settings, env)
+  expect(await shows($, /Terminé/)).toContain('Terminé')
+
+  // Eine geänderte Einstellung greift mit der nächsten Nachricht, ohne Neustart.
+  settings.language = 'Español'
+  expect(await shows($, /Listo/)).toContain('Listo')
+
+  delete settings.language
+  env.PROGRESS_BAR_LANGUAGE = 'pt-BR'
+  expect(await shows($, /Concluído/)).toContain('Concluído')
+})
+
+test('eine unbekannte Spracheinstellung fällt auf die Systemsprache zurück', async ($, on) => {
+  engine(on)
+  await start($, on, { language: 'japanese' }, { LANG: 'it_IT.UTF-8' })
+  expect(await shows($, /Fatto/)).toContain('Fatto')
+})
+
+test('eine unbekannte Systemsprache ist Englisch', async ($, on) => {
+  engine(on)
+  await start($, on, {}, { LANG: 'ja_JP.UTF-8' })
+  expect(await shows($, /Done/)).toContain('Done')
+})

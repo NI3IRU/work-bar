@@ -38,18 +38,36 @@ Schritte, Aufgaben und ihr Ende ändern den Balken nicht.
 
 ## Sprache
 
-Die Beschriftungen des Balkens gibt es auf Deutsch und Englisch
-(*Arbeite…/Working…*, *Fertig/Done*, *Pausiert/Paused*,
-*Abgebrochen/Stopped*, *Fehler/Error*):
+Die Beschriftungen des Balkens gibt es in acht Sprachen:
 
-- Standardmäßig Deutsch, wenn Claude Codes Einstellung `language` oder die
-  Systemsprache (`LC_ALL`, `LC_MESSAGES`, `LANG`) Deutsch ist, sonst Englisch.
-- Fest einstellen lässt sich die Sprache mit `PROGRESS_BAR_LANGUAGE` (`en`
-  oder `de`), zum Beispiel in `~/.claude/settings.json`:
+| Sprache | Arbeitet | Fertig | Pausiert | Abgebrochen | Fehler |
+|---|---|---|---|---|---|
+| English | Working… | Done | Paused | Stopped | Error |
+| Deutsch | Arbeite… | Fertig | Pausiert | Abgebrochen | Fehler |
+| Français | En cours… | Terminé | En pause | Interrompu | Erreur |
+| Español | Trabajando… | Listo | En pausa | Cancelado | Error |
+| Italiano | In corso… | Fatto | In pausa | Interrotto | Errore |
+| Nederlands | Bezig… | Klaar | Gepauzeerd | Afgebroken | Fout |
+| Português | Trabalhando… | Concluído | Pausado | Interrompido | Erro |
+| Polski | Pracuję… | Gotowe | Wstrzymano | Przerwano | Błąd |
 
-  ```json
-  { "env": { "PROGRESS_BAR_LANGUAGE": "de" } }
-  ```
+Die Sprache wird beim Start und bei jeder neuen Nachricht bestimmt, eine
+geänderte Einstellung greift also ohne Neustart. Es gilt die erste Angabe, die
+eine bekannte Sprache nennt:
+
+1. `PROGRESS_BAR_LANGUAGE` (ein Code wie `de`, `fr` oder `pt-BR`), zum Beispiel
+   in `~/.claude/settings.json`:
+
+   ```json
+   { "env": { "PROGRESS_BAR_LANGUAGE": "de" } }
+   ```
+
+2. Claude Codes Einstellung `language` (`german`, `Deutsch`, `fr`, …).
+3. Die Systemsprache (`LC_ALL`, `LC_MESSAGES`, `LANG`, z. B. `de_DE.UTF-8`).
+4. Sonst Englisch.
+
+Deine Sprache fehlt? Schlag sie auf GitHub vor (Issue oder Pull Request): Es ist
+eine Zeile in `plugin/hooks/register.tsx`.
 
 ## Installation
 

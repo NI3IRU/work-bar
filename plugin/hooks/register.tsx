@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { Register } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
 
 import type { Progress, Task, TaskStatus } from '../types'
 
@@ -18,15 +18,61 @@ const bar = (ratio: number, width: number) => {
 const fit = (text: string, room: number) =>
   room <= 0 ? '' : text.length <= room ? text : room === 1 ? '…' : `${text.slice(0, room - 1)}…`
 
-// Die Beschriftungen des Balkens, auf Englisch und Deutsch.
+// Die Beschriftungen des Balkens. Weitere Sprachen: eine Zeile hier und ihre
+// Namen in NAMES.
 const TEXT = {
   en: { working: 'Working…', done: 'Done', paused: 'Paused', aborted: 'Stopped', error: 'Error', task: 'Task' },
   de: { working: 'Arbeite…', done: 'Fertig', paused: 'Pausiert', aborted: 'Abgebrochen', error: 'Fehler', task: 'Aufgabe' },
+  fr: { working: 'En cours…', done: 'Terminé', paused: 'En pause', aborted: 'Interrompu', error: 'Erreur', task: 'Tâche' },
+  es: { working: 'Trabajando…', done: 'Listo', paused: 'En pausa', aborted: 'Cancelado', error: 'Error', task: 'Tarea' },
+  it: { working: 'In corso…', done: 'Fatto', paused: 'In pausa', aborted: 'Interrotto', error: 'Errore', task: 'Attività' },
+  nl: { working: 'Bezig…', done: 'Klaar', paused: 'Gepauzeerd', aborted: 'Afgebroken', error: 'Fout', task: 'Taak' },
+  pt: { working: 'Trabalhando…', done: 'Concluído', paused: 'Pausado', aborted: 'Interrompido', error: 'Erro', task: 'Tarefa' },
+  pl: { working: 'Pracuję…', done: 'Gotowe', paused: 'Wstrzymano', aborted: 'Przerwano', error: 'Błąd', task: 'Zadanie' },
 } as const
 type Lang = keyof typeof TEXT
 type Labels = (typeof TEXT)[Lang]
 
-const isGerman = (value: unknown) => typeof value === 'string' && /^(de([-_.@]|$)|german|deutsch)/i.test(value.trim())
+// Wie eine Sprache in Claude Codes Einstellung `language` heißen kann.
+const NAMES: Record<Lang, readonly string[]> = {
+  en: ['english'],
+  de: ['german', 'deutsch'],
+  fr: ['french', 'français', 'francais'],
+  es: ['spanish', 'español', 'espanol', 'castellano'],
+  it: ['italian', 'italiano'],
+  nl: ['dutch', 'nederlands'],
+  pt: ['portuguese', 'português', 'portugues'],
+  pl: ['polish', 'polski'],
+}
+
+const isLang = (code: string): code is Lang => Object.prototype.hasOwnProperty.call(TEXT, code)
+
+// "de", "de_DE.UTF-8", "pt-BR", "German", "Français" → die Sprache, sonst undefined.
+const langOf = (value: unknown): Lang | undefined => {
+  if (typeof value !== 'string') return undefined
+  const v = value.trim().toLowerCase()
+  const code = /^([a-z]{2})([-_.@]|$)/.exec(v)?.[1]
+  if (code !== undefined && isLang(code)) return code
+  return (Object.keys(NAMES) as Lang[]).find(l => NAMES[l].some(n => v.startsWith(n)))
+}
+
+// PROGRESS_BAR_LANGUAGE, sonst Claude Codes Einstellung `language`, sonst die
+// Systemsprache; im Zweifel Englisch. Läuft beim Start und bei jeder neuen
+// Nachricht, so greift eine geänderte Einstellung ohne Neustart.
+async function detectLang($: EngineInterface): Promise<Lang> {
+  try {
+    return (
+      langOf(await $.env.get('PROGRESS_BAR_LANGUAGE')) ??
+      langOf(await $.settings.read({ key: 'language' })) ??
+      langOf(await $.env.get('LC_ALL')) ??
+      langOf(await $.env.get('LC_MESSAGES')) ??
+      langOf(await $.env.get('LANG')) ??
+      'en'
+    )
+  } catch {
+    return 'en'
+  }
+}
 
 // Das eigene Werkzeug, über das Claude seinen Plan meldet.
 const TOOL = 'mcp__progress-bar__progress'
@@ -51,8 +97,6 @@ const isPlanTask = (t: Task) => t.id.startsWith('plan:')
 const hasPlan = (p: Progress) => p.tasks.some(isPlanTask)
 
 export const register: Register = on => {
-  // Beim Start festgelegt: PROGRESS_BAR_LANGUAGE (en/de), sonst Claude Codes
-  // Spracheinstellung, sonst die Systemsprache; im Zweifel Englisch.
   let lang: Lang = 'en'
   const t = (): Labels => TEXT[lang]
 
@@ -83,22 +127,7 @@ export const register: Register = on => {
     })
     // Die Sprache erst nach dem Werkzeug: Schlägt das Lesen fehl, bleibt es bei
     // Englisch, das Werkzeug ist trotzdem da.
-    try {
-      const chosen = (await $.env.get('PROGRESS_BAR_LANGUAGE'))?.trim().toLowerCase()
-      if (chosen === 'en' || chosen === 'de') {
-        lang = chosen
-      } else {
-        const setting = await $.settings.read({ key: 'language' })
-        const locale =
-          (await $.env.get('LC_ALL')) || (await $.env.get('LC_MESSAGES')) || (await $.env.get('LANG'))
-        lang =
-          typeof setting === 'string' && setting.trim() !== ''
-            ? isGerman(setting) ? 'de' : 'en'
-            : isGerman(locale) ? 'de' : 'en'
-      }
-    } catch {
-      lang = 'en'
-    }
+    lang = await detectLang($)
     return next(e)
   })
 
@@ -106,6 +135,7 @@ export const register: Register = on => {
     // Eine Nachricht, die mitten in die laufende Arbeit kommt, setzt nichts zurück.
     if (e.turnId !== undefined) return next(e)
     spinnerText = undefined
+    lang = await detectLang($)
     await update($, progress, p => ({
       // Jede Nachricht startet frisch. Nur ein unfertiger eigener Plan (etwa
       // nach einem Abbruch) bleibt stehen, damit Claude ihn fortsetzen kann.
