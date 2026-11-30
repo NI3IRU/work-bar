@@ -56,31 +56,29 @@ const langOf = (value: unknown): Lang | undefined => {
   return (Object.keys(NAMES) as Lang[]).find(l => NAMES[l].some(n => v.startsWith(n)))
 }
 
-// Was beim Start einmal feststeht: eine PROGRESS_BAR_LANGUAGE aus der Shell
-// (nicht aus den Einstellungen) und die Systemsprache. Beide ändern sich
-// während einer Sitzung nicht.
-type Fixed = { shell?: Lang; locale?: Lang }
+// Was beim Start einmal feststeht: die Systemsprache. Sie ändert sich während
+// einer Sitzung nicht.
+type Fixed = { locale?: Lang }
 
-// Die Sprache aus den gemischten Einstellungen und dem, was beim Start feststand:
-// PROGRESS_BAR_LANGUAGE, dann Claude Codes Einstellung `language`, dann die
-// Systemsprache; im Zweifel Englisch.
+// Die Sprache aus den gemischten Einstellungen und der Systemsprache:
+// PROGRESS_BAR_LANGUAGE aus den Einstellungen, dann Claude Codes Einstellung
+// `language`, dann die Systemsprache; im Zweifel Englisch.
+// PROGRESS_BAR_LANGUAGE zählt nur aus den Einstellungen, nicht aus der
+// Umgebung des Prozesses: Claude Code lässt eine Variable dort stehen, auch
+// wenn sie aus den Einstellungen gelöscht wird, und die Sprache bliebe hängen.
 const pickLang = (settings: unknown, fixed: Fixed): Lang => {
   const s = (typeof settings === 'object' && settings !== null ? settings : {}) as {
     env?: Record<string, unknown>
     language?: unknown
   }
-  return langOf(s.env?.PROGRESS_BAR_LANGUAGE) ?? fixed.shell ?? langOf(s.language) ?? fixed.locale ?? 'en'
+  return langOf(s.env?.PROGRESS_BAR_LANGUAGE) ?? langOf(s.language) ?? fixed.locale ?? 'en'
 }
 
 // Liest einmal beim Start alles, was die Sprache bestimmt.
 async function readLang($: EngineInterface): Promise<{ lang: Lang; fixed: Fixed }> {
   try {
     const settings = await $.settings.read()
-    const fromSettings = (settings as { env?: Record<string, unknown> }).env?.PROGRESS_BAR_LANGUAGE
     const fixed: Fixed = {
-      // Steht die Variable in den Einstellungen, liest die Mod sie dort mit;
-      // nur eine Variable aus der Shell bleibt fest.
-      shell: fromSettings === undefined ? langOf(await $.env.get('PROGRESS_BAR_LANGUAGE')) : undefined,
       locale:
         langOf(await $.env.get('LC_ALL')) ??
         langOf(await $.env.get('LC_MESSAGES')) ??

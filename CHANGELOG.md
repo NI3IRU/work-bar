@@ -1,0 +1,48 @@
+# Changelog
+
+## 0.6.2
+
+- Fixed: after `PROGRESS_BAR_LANGUAGE` was removed from the settings, the bar
+  could stay in that language until Claude Code restarted. The variable is now
+  read from the settings only, not from the process environment.
+
+## 0.6.1
+
+- The language is read once at the start. After that the mod reads nothing
+  itself and only listens along when Claude Code re-reads its settings, so a
+  changed language applies right away, without extra reads per message.
+
+## 0.6.0
+
+- Six more languages: French, Spanish, Italian, Dutch, Portuguese, Polish.
+- A changed language applies without a restart.
+- An unknown `language` setting falls back to the system locale, then English.
+
+## 0.5.0
+
+- An unfinished plan (e.g. after you stopped Claude) stays shown across your
+  next message so Claude can continue it; if Claude's next answer does not
+  touch it, it disappears.
+- The mod moved to `plugin/`: an install copies only what the mod needs.
+- Tests run with `scripts/test.sh`; generated types are ignored by git.
+
+## 0.4.1
+
+- No more "userConfig option not yet set" notice after installing: the
+  language is detected automatically, `PROGRESS_BAR_LANGUAGE` fixes it.
+- Removed the `icon` key that the app's sync warned about.
+
+## 0.4.0
+
+- English labels; German when Claude Code or the system is set to German.
+
+## 0.3.0
+
+First published version.
+
+- Green progress bar above the prompt, with percentage, steps, the current
+  step and Claude's status line.
+- Progress from Claude's own plan (via the mod's tool), the task list, or an
+  estimate.
+- Subagents and messages sent while Claude works do not disturb the bar.
+- The bar shortens on narrow screens.

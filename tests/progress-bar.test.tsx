@@ -50,7 +50,7 @@ const start = async (
 // Die meisten Tests prüfen die deutschen Beschriftungen.
 const german = async ($: Parameters<TestBody>[0], on: On) => {
   engine(on)
-  await start($, on, {}, { PROGRESS_BAR_LANGUAGE: 'de' })
+  await start($, on, { env: { PROGRESS_BAR_LANGUAGE: 'de' } })
 }
 
 const turnEnd = { answer: 'ok', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' } as never
@@ -394,9 +394,9 @@ const finished = async ($: Parameters<TestBody>[0]) => {
   await $.turn.complete(turnEnd)
 }
 
-test('PROGRESS_BAR_LANGUAGE=en zeigt englische Beschriftungen, auch bei deutschem System', async ($, on) => {
+test('PROGRESS_BAR_LANGUAGE=en in den Einstellungen gilt auch bei deutschem System', async ($, on) => {
   engine(on)
-  await start($, on, { language: 'german' }, { PROGRESS_BAR_LANGUAGE: 'en', LANG: 'de_DE.UTF-8' })
+  await start($, on, { language: 'german', env: { PROGRESS_BAR_LANGUAGE: 'en' } }, { LANG: 'de_DE.UTF-8' })
   await finished($)
   const ui = await $.ui.mount(band('desktop'))
   expect((await ui.find({ type: 'Text', text: /Done/ }))?.text).toContain('Done')
@@ -408,6 +408,19 @@ test('PROGRESS_BAR_LANGUAGE=en zeigt englische Beschriftungen, auch bei deutsche
   const stopped = await $.ui.mount(band('desktop'))
   expect((await stopped.find({ type: 'Text', text: /Stopped/ }))?.text).toContain('Stopped')
   await stopped.unmount()
+})
+
+test('eine übrig gebliebene PROGRESS_BAR_LANGUAGE im Prozess zählt nicht', async ($, on) => {
+  engine(on)
+  // Aus den Einstellungen gelöscht, im Prozess aber noch gesetzt.
+  await start($, on, { language: 'german' }, { PROGRESS_BAR_LANGUAGE: 'fr' })
+  expect(await (async () => {
+    await finished($)
+    const ui = await $.ui.mount(band('desktop'))
+    const found = (await ui.find({ type: 'Text', text: /Fertig/ }))?.text
+    await ui.unmount()
+    return found
+  })()).toContain('Fertig')
 })
 
 const shows = async ($: Parameters<TestBody>[0], word: RegExp) => {
@@ -503,7 +516,7 @@ test('weitere Sprachen: Einstellung in Landessprache', async ($, on) => {
   expect(await shows($, /Listo/)).toContain('Listo')
 })
 
-test('PROGRESS_BAR_LANGUAGE in den Einstellungen geht vor, auch vor der Shell', async ($, on) => {
+test('PROGRESS_BAR_LANGUAGE in den Einstellungen geht vor', async ($, on) => {
   engine(on)
   await start($, on, { language: 'german', env: { PROGRESS_BAR_LANGUAGE: 'pt-BR' } }, { PROGRESS_BAR_LANGUAGE: 'pl' })
   expect(await shows($, /Concluído/)).toContain('Concluído')

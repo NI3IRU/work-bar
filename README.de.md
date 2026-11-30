@@ -61,8 +61,9 @@ selbst: Änderst du deine Einstellungen, liest Claude Code sie neu ein, und die
 Mod übernimmt die neue Sprache sofort, ohne Neustart. Es gilt die erste Angabe,
 die eine bekannte Sprache nennt:
 
-1. `PROGRESS_BAR_LANGUAGE` (ein Code wie `de`, `fr` oder `pt-BR`), am besten in
-   `~/.claude/settings.json` (in der Shell gesetzt, gilt sie ab dem nächsten Start):
+1. `PROGRESS_BAR_LANGUAGE` (ein Code wie `de`, `fr` oder `pt-BR`) unter `env`
+   in deinen Claude-Code-Einstellungen, z. B. `~/.claude/settings.json` (in der
+   Shell gesetzt, wird sie nicht gelesen):
 
    ```json
    { "env": { "PROGRESS_BAR_LANGUAGE": "de" } }
@@ -113,4 +114,4 @@ git ignoriert beide.
 
 ## Lizenz
 
-MIT, siehe [LICENSE](LICENSE).
+MIT, siehe [LICENSE](LICENSE). Änderungen pro Version: [CHANGELOG.md](CHANGELOG.md).
