@@ -2,9 +2,6 @@ import { expect, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 import type { TestBody } from 'claude-code/testing'
 
-// Die bestehenden Tests prüfen die deutschen Beschriftungen.
-const DE = { options: { language: 'de' } }
-
 const SURFACES = ['terminal', 'desktop'] as const
 
 const band = (surface: (typeof SURFACES)[number], bodyColumns = 80) =>
@@ -35,13 +32,34 @@ const engine = (on: On) => {
   )
 }
 
+// Startet die Sitzung wie die Engine: Spracheinstellung, Systemsprache und
+// PROGRESS_BAR_LANGUAGE nach Wunsch.
+const start = async (
+  $: Parameters<TestBody>[0],
+  on: On,
+  settings: object = {},
+  env: Record<string, string> = {},
+) => {
+  on('session.start', (_, e) => ({ cwd: e.cwd }) as never)
+  on('tool.register', () => ({ value: { tool: 'mcp__progress-bar__progress' } }) as never)
+  on('settings.read', () => ({ value: settings }) as never)
+  on('env.get', (_, e) => ({ value: env[e.name] }) as never)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true } as never)
+}
+
+// Die meisten Tests prüfen die deutschen Beschriftungen.
+const german = async ($: Parameters<TestBody>[0], on: On) => {
+  engine(on)
+  await start($, on, {}, { PROGRESS_BAR_LANGUAGE: 'de' })
+}
+
 const turnEnd = { answer: 'ok', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' } as never
 
 const filledCount = async (ui: { find: (q: never) => Promise<{ text?: string } | undefined> }) =>
   ((await ui.find({ type: 'Text', text: /^█+$/ } as never))?.text ?? '').length
 
-test('ohne Arbeit und ohne Aufgaben zeigt die Mod nichts', DE, async ($, on) => {
-  engine(on)
+test('ohne Arbeit und ohne Aufgaben zeigt die Mod nichts', async ($, on) => {
+  await german($, on)
   for (const surface of SURFACES) {
     const ui = await $.ui.mount(band(surface))
     expect(await ui.find({ type: 'Text', text: /[█░]/ })).toBeUndefined()
@@ -49,8 +67,8 @@ test('ohne Arbeit und ohne Aufgaben zeigt die Mod nichts', DE, async ($, on) => 
   }
 })
 
-test('ohne Aufgabenliste füllt sich der Balken geschätzt und wird am Ende voll', DE, async ($, on) => {
-  engine(on)
+test('ohne Aufgabenliste füllt sich der Balken geschätzt und wird am Ende voll', async ($, on) => {
+  await german($, on)
   await $.prompt.submit({ text: 'mach was' } as never)
   for (let i = 0; i < 4; i++) await $.tool.call({ tool: 'Bash', command: 'true' })
 
@@ -75,8 +93,8 @@ test('ohne Aufgabenliste füllt sich der Balken geschätzt und wird am Ende voll
   await done.unmount()
 })
 
-test('mit Aufgabenliste zählen echte Prozent, der Abschluss ist ein eigener Schritt', DE, async ($, on) => {
-  engine(on)
+test('mit Aufgabenliste zählen echte Prozent, der Abschluss ist ein eigener Schritt', async ($, on) => {
+  await german($, on)
   await $.prompt.submit({ text: 'fünf Aufgaben' } as never)
   for (let i = 1; i <= 5; i++) {
     await $.tool.call({ tool: 'TaskCreate', subject: `A${i}`, description: 'x' })
@@ -109,8 +127,8 @@ test('mit Aufgabenliste zählen echte Prozent, der Abschluss ist ein eigener Sch
   await done.unmount()
 })
 
-test('die nächste Nachricht setzt eine erledigte Liste zurück', DE, async ($, on) => {
-  engine(on)
+test('die nächste Nachricht setzt eine erledigte Liste zurück', async ($, on) => {
+  await german($, on)
   await $.prompt.submit({ text: 'eins' } as never)
   await $.tool.call({ tool: 'TaskCreate', subject: 'A', description: 'x' })
   await $.tool.call({ tool: 'TaskUpdate', taskId: '1', status: 'completed' })
@@ -125,8 +143,8 @@ test('die nächste Nachricht setzt eine erledigte Liste zurück', DE, async ($, 
 
 const aborted = { answer: '', durationMs: 1, isAborted: true, turnId: 't2', reason: 'aborted' } as never
 
-test('ein Abbruch ohne Liste zeigt "Abgebrochen" und bleibt beim erreichten Stand', DE, async ($, on) => {
-  engine(on)
+test('ein Abbruch ohne Liste zeigt "Abgebrochen" und bleibt beim erreichten Stand', async ($, on) => {
+  await german($, on)
   await $.prompt.submit({ text: 'mach was' } as never)
   for (let i = 0; i < 4; i++) await $.tool.call({ tool: 'Bash', command: 'true' })
   await $.turn.complete(aborted)
@@ -140,8 +158,8 @@ test('ein Abbruch ohne Liste zeigt "Abgebrochen" und bleibt beim erreichten Stan
   }
 })
 
-test('ein Abbruch mit offener Liste zeigt "Abgebrochen", die nächste Nachricht räumt sie weg', DE, async ($, on) => {
-  engine(on)
+test('ein Abbruch mit offener Liste zeigt "Abgebrochen", die nächste Nachricht räumt sie weg', async ($, on) => {
+  await german($, on)
   await $.prompt.submit({ text: 'drei Aufgaben' } as never)
   for (let i = 1; i <= 3; i++) {
     await $.tool.call({ tool: 'TaskCreate', subject: `A${i}`, description: 'x' })
@@ -160,8 +178,8 @@ test('ein Abbruch mit offener Liste zeigt "Abgebrochen", die nächste Nachricht 
   await fresh.unmount()
 })
 
-test('arbeitet Claude an alten Aufgaben weiter, kommen sie mit TaskUpdate zurück', DE, async ($, on) => {
-  engine(on)
+test('arbeitet Claude an alten Aufgaben weiter, kommen sie mit TaskUpdate zurück', async ($, on) => {
+  await german($, on)
   await $.prompt.submit({ text: 'weiter' } as never)
   await $.tool.call({ tool: 'TaskUpdate', taskId: '7', status: 'in_progress', subject: 'Alt' })
   const ui = await $.ui.mount(band('desktop'))
@@ -171,7 +189,7 @@ test('arbeitet Claude an alten Aufgaben weiter, kommen sie mit TaskUpdate zurüc
 
 const TOOL = 'mcp__progress-bar__progress'
 
-test('beim Start meldet die Mod ihr Werkzeug mit Anleitung an, ohne den Prompt zu ändern', DE, async ($, on) => {
+test('beim Start meldet die Mod ihr Werkzeug mit Anleitung an, ohne den Prompt zu ändern', async ($, on) => {
   engine(on)
   const registered: { name: string; description: string; isDeferred?: boolean }[] = []
   on('session.start', (_, e) => ({ cwd: e.cwd }) as never)
@@ -198,8 +216,8 @@ test('beim Start meldet die Mod ihr Werkzeug mit Anleitung an, ohne den Prompt z
   expect(composed.sections.map(x => x.id)).toEqual(['intro'])
 })
 
-test('Claude meldet einen Plan und hakt Schritte ab', DE, async ($, on) => {
-  engine(on)
+test('Claude meldet einen Plan und hakt Schritte ab', async ($, on) => {
+  await german($, on)
   await $.prompt.submit({ text: 'baue etwas' } as never)
 
   const planned = await $.tool.call({ tool: TOOL, plan: ['Lesen', 'Bauen', 'Testen'] } as never)
@@ -227,8 +245,8 @@ test('Claude meldet einen Plan und hakt Schritte ab', DE, async ($, on) => {
   await done.unmount()
 })
 
-test('ein unbekannter Schritt wird mit der Liste der Schritte abgelehnt', DE, async ($, on) => {
-  engine(on)
+test('ein unbekannter Schritt wird mit der Liste der Schritte abgelehnt', async ($, on) => {
+  await german($, on)
   await $.prompt.submit({ text: 'x' } as never)
   await $.tool.call({ tool: TOOL, plan: ['A', 'B'] } as never)
   const wrong = await $.tool.call({ tool: TOOL, done: 'C' } as never)
@@ -239,8 +257,8 @@ test('ein unbekannter Schritt wird mit der Liste der Schritte abgelehnt', DE, as
   expect(JSON.stringify(noPlan)).toContain('plan')
 })
 
-test('ein neuer Plan behält erledigte Schritte mit gleichem Namen', DE, async ($, on) => {
-  engine(on)
+test('ein neuer Plan behält erledigte Schritte mit gleichem Namen', async ($, on) => {
+  await german($, on)
   await $.prompt.submit({ text: 'x' } as never)
   await $.tool.call({ tool: TOOL, plan: ['A', 'B'] } as never)
   await $.tool.call({ tool: TOOL, done: 'A' } as never)
@@ -254,8 +272,8 @@ test('ein neuer Plan behält erledigte Schritte mit gleichem Namen', DE, async (
 const label = async (ui: { find: (q: never) => Promise<{ text?: string } | undefined> }) =>
   (await ui.find({ type: 'Text', text: /\(\d+\/\d+\)/ } as never))?.text ?? ''
 
-test('Subagenten beenden den Balken nicht und zählen nicht mit', DE, async ($, on) => {
-  engine(on)
+test('Subagenten beenden den Balken nicht und zählen nicht mit', async ($, on) => {
+  await german($, on)
   await $.prompt.submit({ text: 'mit Subagent' } as never)
   for (let i = 0; i < 4; i++) await $.tool.call({ tool: 'Bash', command: 'true' })
   for (let i = 0; i < 10; i++) await $.tool.call({ tool: 'Bash', command: 'true', agentId: 'sub' } as never)
@@ -272,8 +290,8 @@ test('Subagenten beenden den Balken nicht und zählen nicht mit', DE, async ($, 
   expect(JSON.stringify(ignored)).toContain('Ignored')
 })
 
-test('eine Nachricht mitten in der Arbeit setzt den Balken nicht zurück', DE, async ($, on) => {
-  engine(on)
+test('eine Nachricht mitten in der Arbeit setzt den Balken nicht zurück', async ($, on) => {
+  await german($, on)
   await $.prompt.submit({ text: 'los' } as never)
   await $.tool.call({ tool: TOOL, plan: ['A', 'B'] } as never)
   await $.tool.call({ tool: TOOL, done: 'A' } as never)
@@ -284,8 +302,8 @@ test('eine Nachricht mitten in der Arbeit setzt den Balken nicht zurück', DE, a
   await ui.unmount()
 })
 
-test('ein eigener Plan hat Vorrang vor der Aufgabenliste', DE, async ($, on) => {
-  engine(on)
+test('ein eigener Plan hat Vorrang vor der Aufgabenliste', async ($, on) => {
+  await german($, on)
   await $.prompt.submit({ text: 'beides' } as never)
   await $.tool.call({ tool: TOOL, plan: ['A', 'B'] } as never)
   await $.tool.call({ tool: 'TaskCreate', subject: 'Extra', description: 'x' })
@@ -296,8 +314,8 @@ test('ein eigener Plan hat Vorrang vor der Aufgabenliste', DE, async ($, on) => 
   await ui.unmount()
 })
 
-test('gleichnamige Schritte werden einzeln abgehakt und bleiben bei neuem Plan erhalten', DE, async ($, on) => {
-  engine(on)
+test('gleichnamige Schritte werden einzeln abgehakt und bleiben bei neuem Plan erhalten', async ($, on) => {
+  await german($, on)
   await $.prompt.submit({ text: 'x' } as never)
   await $.tool.call({ tool: TOOL, plan: ['Testen', 'Bauen', 'Testen'] } as never)
   await $.tool.call({ tool: TOOL, done: 'Testen' } as never)
@@ -312,8 +330,8 @@ test('gleichnamige Schritte werden einzeln abgehakt und bleiben bei neuem Plan e
   await two.unmount()
 })
 
-test('während der Arbeit steht der aktuelle Schritt hinter dem Balken', DE, async ($, on) => {
-  engine(on)
+test('während der Arbeit steht der aktuelle Schritt hinter dem Balken', async ($, on) => {
+  await german($, on)
   await $.prompt.submit({ text: 'x' } as never)
   await $.tool.call({ tool: TOOL, plan: ['Lesen', 'Code durchsehen', 'Testen'] } as never)
   await $.tool.call({ tool: TOOL, done: 'Lesen' } as never)
@@ -329,8 +347,8 @@ test('während der Arbeit steht der aktuelle Schritt hinter dem Balken', DE, asy
   await list.unmount()
 })
 
-test('auf schmalen Bildschirmen wird der Balken kürzer und der Text gekürzt', DE, async ($, on) => {
-  engine(on)
+test('auf schmalen Bildschirmen wird der Balken kürzer und der Text gekürzt', async ($, on) => {
+  await german($, on)
   await $.prompt.submit({ text: 'x' } as never)
   await $.tool.call({ tool: TOOL, plan: ['Ein sehr langer Schrittname, der nicht passt', 'B'] } as never)
   await $.turn.complete(turnEnd)
@@ -347,8 +365,8 @@ test('auf schmalen Bildschirmen wird der Balken kürzer und der Text gekürzt', 
   await ui.unmount()
 })
 
-test('eine neue Nachricht zeigt nicht den alten Text der Arbeitsanzeige', DE, async ($, on) => {
-  engine(on)
+test('eine neue Nachricht zeigt nicht den alten Text der Arbeitsanzeige', async ($, on) => {
+  await german($, on)
   await $.prompt.submit({ text: 'eins' } as never)
   await $.tool.call({ tool: 'Bash', command: 'true' })
   const spin = await $.ui.mount({
@@ -376,8 +394,9 @@ const finished = async ($: Parameters<TestBody>[0]) => {
   await $.turn.complete(turnEnd)
 }
 
-test('auf Englisch eingestellt zeigt der Balken englische Beschriftungen', { options: { language: 'en' } }, async ($, on) => {
+test('PROGRESS_BAR_LANGUAGE=en zeigt englische Beschriftungen, auch bei deutschem System', async ($, on) => {
   engine(on)
+  await start($, on, { language: 'german' }, { PROGRESS_BAR_LANGUAGE: 'en', LANG: 'de_DE.UTF-8' })
   await finished($)
   const ui = await $.ui.mount(band('desktop'))
   expect((await ui.find({ type: 'Text', text: /Done/ }))?.text).toContain('Done')
@@ -391,37 +410,28 @@ test('auf Englisch eingestellt zeigt der Balken englische Beschriftungen', { opt
   await stopped.unmount()
 })
 
-const start = async ($: Parameters<TestBody>[0], on: On, settings: object, locale?: string) => {
-  on('session.start', (_, e) => ({ cwd: e.cwd }) as never)
-  on('tool.register', () => ({ value: { tool: TOOL } }) as never)
-  on('settings.read', () => ({ value: settings }) as never)
-  on('env.get', (_, e) => ({ value: e.name === 'LANG' ? locale : undefined }) as never)
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true } as never)
+const shows = async ($: Parameters<TestBody>[0], word: RegExp) => {
+  await finished($)
+  const ui = await $.ui.mount(band('desktop'))
+  const found = (await ui.find({ type: 'Text', text: word }))?.text
+  await ui.unmount()
+  return found
 }
 
-test('"auto" nimmt Claude Codes Spracheinstellung', async ($, on) => {
+test('ohne Vorgabe nimmt die Mod Claude Codes Spracheinstellung', async ($, on) => {
   engine(on)
-  await start($, on, { language: 'german' }, 'en_US.UTF-8')
-  await finished($)
-  const ui = await $.ui.mount(band('desktop'))
-  expect((await ui.find({ type: 'Text', text: /Fertig/ }))?.text).toContain('Fertig')
-  await ui.unmount()
+  await start($, on, { language: 'german' }, { LANG: 'en_US.UTF-8' })
+  expect(await shows($, /Fertig/)).toContain('Fertig')
 })
 
-test('"auto" ohne Einstellung nimmt die Systemsprache', async ($, on) => {
+test('ohne Einstellung nimmt die Mod die Systemsprache', async ($, on) => {
   engine(on)
-  await start($, on, {}, 'de_DE.UTF-8')
-  await finished($)
-  const ui = await $.ui.mount(band('desktop'))
-  expect((await ui.find({ type: 'Text', text: /Fertig/ }))?.text).toContain('Fertig')
-  await ui.unmount()
+  await start($, on, {}, { LANG: 'de_DE.UTF-8' })
+  expect(await shows($, /Fertig/)).toContain('Fertig')
 })
 
-test('"auto" ohne deutsche Hinweise ist Englisch', async ($, on) => {
+test('ohne deutsche Hinweise ist die Mod englisch', async ($, on) => {
   engine(on)
-  await start($, on, {}, 'C.UTF-8')
-  await finished($)
-  const ui = await $.ui.mount(band('desktop'))
-  expect((await ui.find({ type: 'Text', text: /Done/ }))?.text).toContain('Done')
-  await ui.unmount()
+  await start($, on, {}, { LANG: 'C.UTF-8' })
+  expect(await shows($, /Done/)).toContain('Done')
 })

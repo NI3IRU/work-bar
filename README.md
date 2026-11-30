@@ -39,13 +39,16 @@ counted: their steps, tasks and their end do not change the bar.
 ## Language
 
 The bar's labels (*Working…*, *Done*, *Paused*, *Stopped*, *Error*) come in
-English and German. The `language` option decides:
+English and German:
 
-- `auto` (default): German when Claude Code's `language` setting or the system
+- By default: German when Claude Code's `language` setting or the system
   locale (`LC_ALL`, `LC_MESSAGES`, `LANG`) is German, otherwise English.
-- `en` or `de`: always that language.
+- To fix the language, set `PROGRESS_BAR_LANGUAGE` to `en` or `de`, for
+  example in `~/.claude/settings.json`:
 
-Change it in Claude Code's config menu (`/config`).
+  ```json
+  { "env": { "PROGRESS_BAR_LANGUAGE": "de" } }
+  ```
 
 ## Install
 

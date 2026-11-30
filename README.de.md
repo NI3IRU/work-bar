@@ -38,13 +38,16 @@ Schritte, Aufgaben und ihr Ende ändern den Balken nicht.
 
 Die Beschriftungen des Balkens gibt es auf Deutsch und Englisch
 (*Arbeite…/Working…*, *Fertig/Done*, *Pausiert/Paused*,
-*Abgebrochen/Stopped*, *Fehler/Error*). Die Option `language` entscheidet:
+*Abgebrochen/Stopped*, *Fehler/Error*):
 
-- `auto` (Standard): Deutsch, wenn Claude Codes Einstellung `language` oder die
+- Standardmäßig Deutsch, wenn Claude Codes Einstellung `language` oder die
   Systemsprache (`LC_ALL`, `LC_MESSAGES`, `LANG`) Deutsch ist, sonst Englisch.
-- `en` oder `de`: immer diese Sprache.
+- Fest einstellen lässt sich die Sprache mit `PROGRESS_BAR_LANGUAGE` (`en`
+  oder `de`), zum Beispiel in `~/.claude/settings.json`:
 
-Ändern lässt sie sich im Einstellungsmenü von Claude Code (`/config`).
+  ```json
+  { "env": { "PROGRESS_BAR_LANGUAGE": "de" } }
+  ```
 
 ## Installation
 

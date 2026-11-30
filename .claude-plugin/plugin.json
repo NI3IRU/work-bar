@@ -1,6 +1,6 @@
 {
   "name": "progress-bar",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "A green progress bar above the Claude Code prompt that shows Claude's progress.",
   "author": {
     "name": "NI3IRU"
@@ -8,19 +8,5 @@
   "homepage": "https://github.com/NI3IRU/progress-bar",
   "repository": "https://github.com/NI3IRU/progress-bar",
   "license": "MIT",
-  "types": "./types/index.d.ts",
-  "icon": "./.claude-plugin/icon.png",
-  "userConfig": {
-    "language": {
-      "type": "string",
-      "title": "Language",
-      "description": "Language of the bar's labels. auto: German when Claude Code's language setting or the system locale is German, else English.",
-      "default": "auto",
-      "options": [
-        "auto",
-        "en",
-        "de"
-      ]
-    }
-  }
+  "types": "./types/index.d.ts"
 }

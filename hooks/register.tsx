@@ -48,11 +48,10 @@ do not mention the bar or these calls in your reply.`
 const isPlanTask = (t: Task) => t.id.startsWith('plan:')
 const hasPlan = (p: Progress) => p.tasks.some(isPlanTask)
 
-export const register: Register = (on, options) => {
-  // Fest eingestellt (en/de) oder "auto": dann beim Start aus Claude Codes
-  // Spracheinstellung, sonst aus der Systemsprache; im Zweifel Englisch.
-  const chosen = options.language
-  let lang: Lang = chosen === 'de' ? 'de' : 'en'
+export const register: Register = on => {
+  // Beim Start festgelegt: PROGRESS_BAR_LANGUAGE (en/de), sonst Claude Codes
+  // Spracheinstellung, sonst die Systemsprache; im Zweifel Englisch.
+  let lang: Lang = 'en'
   const t = (): Labels => TEXT[lang]
 
   // Was die Arbeitsanzeige gerade sagt ("Running nproc"). Ein Zeichen-Hook
@@ -82,8 +81,11 @@ export const register: Register = (on, options) => {
     })
     // Die Sprache erst nach dem Werkzeug: Schlägt das Lesen fehl, bleibt es bei
     // Englisch, das Werkzeug ist trotzdem da.
-    if (chosen !== 'en' && chosen !== 'de') {
-      try {
+    try {
+      const chosen = (await $.env.get('PROGRESS_BAR_LANGUAGE'))?.trim().toLowerCase()
+      if (chosen === 'en' || chosen === 'de') {
+        lang = chosen
+      } else {
         const setting = await $.settings.read({ key: 'language' })
         const locale =
           (await $.env.get('LC_ALL')) || (await $.env.get('LC_MESSAGES')) || (await $.env.get('LANG'))
@@ -91,9 +93,9 @@ export const register: Register = (on, options) => {
           typeof setting === 'string' && setting.trim() !== ''
             ? isGerman(setting) ? 'de' : 'en'
             : isGerman(locale) ? 'de' : 'en'
-      } catch {
-        lang = 'en'
       }
+    } catch {
+      lang = 'en'
     }
     return next(e)
   })
