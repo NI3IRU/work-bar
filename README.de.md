@@ -8,7 +8,7 @@ Eine Mod für Claude Code mit einer Zeile über dem Eingabefeld: einem grünen
 Fortschrittsbalken, der zeigt, wie weit Claude mit der Arbeit ist, und einem
 Knopf, der deine bisherigen Nachrichten dieser Unterhaltung auflistet.
 
-<img src="assets/preview-de.png" alt="Grüner Fortschrittsbalken über dem Eingabefeld: 50% (3/5) · Code durchsehen · Running nproc, rechts der Knopf Eingaben" width="640">
+<img src="assets/work-bar-de.png" alt="Grüner Fortschrittsbalken über dem Eingabefeld: 50% (3/5) · Code durchsehen · Running nproc, rechts der Knopf Eingaben" width="640">
 
 - Hinter dem Balken stehen die Prozent, die erledigten und alle Schritte, der
   aktuelle Schritt und der Text, den Claudes Statuszeile gerade zeigt

@@ -8,7 +8,7 @@ A mod for Claude Code with one line above the prompt: a green progress bar
 that shows how far Claude is with its work, and a button that lists your
 earlier messages in this conversation.
 
-<img src="assets/preview.png" alt="Green progress bar above the prompt: 50% (3/5) · Reviewing code · Running nproc, with a Prompts button on the right" width="640">
+<img src="assets/work-bar-en.png" alt="Green progress bar above the prompt: 50% (3/5) · Reviewing code · Running nproc, with a Prompts button on the right" width="640">
 
 - After the bar: the percentage, the finished and total steps, the current
   step, and the text Claude's status line shows right now (e.g. "Running nproc").
