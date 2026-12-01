@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0
+
+- Renamed from **progress-bar** to **work-bar**; the repository is now
+  `NI3IRU/work-bar`. Remove progress-bar before installing work-bar.
+- New: a **☰ Prompts** button at the right of the bar's line (always shown,
+  also without a bar). It opens a pane with all your messages of this
+  conversation; a click unfolds one, with a Copy button. Also `/prompts` and
+  `/eingaben`. `WORK_BAR_PROMPTS: "off"` hides the button.
+- The bar's text is cut so the button always fits in the same line.
+- Fixed: the bar could fall back to English after Claude Code re-read only part
+  of its settings. The mod now re-reads the settings itself at the next step.
+- `WORK_BAR_LANGUAGE` replaces `PROGRESS_BAR_LANGUAGE` (which still works).
+
 ## 0.6.3
 
 - `LC_ALL`, `LC_MESSAGES` and `LANG` set under `env` in the settings now win

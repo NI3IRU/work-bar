@@ -6,7 +6,7 @@ const SURFACES = ['terminal', 'desktop'] as const
 
 const band = (surface: (typeof SURFACES)[number], bodyColumns = 80) =>
   ({
-    plugin: 'progress-bar',
+    plugin: 'work-bar',
     surface,
     component: 'AbovePrompt',
     props: {
@@ -33,7 +33,7 @@ const engine = (on: On) => {
 }
 
 // Startet die Sitzung wie die Engine: Spracheinstellung, Systemsprache und
-// PROGRESS_BAR_LANGUAGE nach Wunsch.
+// WORK_BAR_LANGUAGE nach Wunsch.
 const start = async (
   $: Parameters<TestBody>[0],
   on: On,
@@ -41,7 +41,7 @@ const start = async (
   env: Record<string, string> = {},
 ) => {
   on('session.start', (_, e) => ({ cwd: e.cwd }) as never)
-  on('tool.register', () => ({ value: { tool: 'mcp__progress-bar__progress' } }) as never)
+  on('tool.register', () => ({ value: { tool: 'mcp__work-bar__progress' } }) as never)
   on('settings.read', () => ({ value: settings }) as never)
   on('env.get', (_, e) => ({ value: env[e.name] }) as never)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true } as never)
@@ -50,7 +50,7 @@ const start = async (
 // Die meisten Tests prüfen die deutschen Beschriftungen.
 const german = async ($: Parameters<TestBody>[0], on: On) => {
   engine(on)
-  await start($, on, { env: { PROGRESS_BAR_LANGUAGE: 'de' } })
+  await start($, on, { env: { WORK_BAR_LANGUAGE: 'de' } })
 }
 
 const turnEnd = { answer: 'ok', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' } as never
@@ -58,11 +58,12 @@ const turnEnd = { answer: 'ok', durationMs: 1, isAborted: false, turnId: 't1', r
 const filledCount = async (ui: { find: (q: never) => Promise<{ text?: string } | undefined> }) =>
   ((await ui.find({ type: 'Text', text: /^█+$/ } as never))?.text ?? '').length
 
-test('ohne Arbeit und ohne Aufgaben zeigt die Mod nichts', async ($, on) => {
-  await german($, on)
+test('ohne Arbeit zeigt die Mod keinen Balken, aber den Eingaben-Knopf', async ($, on) => {
+  engine(on)
   for (const surface of SURFACES) {
     const ui = await $.ui.mount(band(surface))
     expect(await ui.find({ type: 'Text', text: /[█░]/ })).toBeUndefined()
+    expect(await ui.find({ type: 'Button' } as never)).toBeDefined()
     await ui.unmount()
   }
 })
@@ -187,7 +188,7 @@ test('arbeitet Claude an alten Aufgaben weiter, kommen sie mit TaskUpdate zurüc
   await ui.unmount()
 })
 
-const TOOL = 'mcp__progress-bar__progress'
+const TOOL = 'mcp__work-bar__progress'
 
 test('beim Start meldet die Mod ihr Werkzeug mit Anleitung an, ohne den Prompt zu ändern', async ($, on) => {
   engine(on)
@@ -359,9 +360,9 @@ test('auf schmalen Bildschirmen wird der Balken kürzer und der Text gekürzt', 
   const bar = (await ui.find({ type: 'Text', text: /^░+$/ }))?.text ?? ''
   expect(bar.length).toBe(13)
   const tail = await label(ui)
-  expect(tail).toContain('…')
-  // Balken + Prozent + Rest passen in 40 Spalten
-  expect(13 + ' 0% '.length + tail.length).toBeLessThanOrEqual(40)
+  // Balken + Prozent + Rest + Knopf passen in 40 Spalten; der lange Name fällt weg.
+  expect(tail).not.toContain('Ein sehr langer')
+  expect(13 + ' 0% '.length + tail.length + '☰ Eingaben'.length + 6).toBeLessThanOrEqual(40)
   await ui.unmount()
 })
 
@@ -370,7 +371,7 @@ test('eine neue Nachricht zeigt nicht den alten Text der Arbeitsanzeige', async 
   await $.prompt.submit({ text: 'eins' } as never)
   await $.tool.call({ tool: 'Bash', command: 'true' })
   const spin = await $.ui.mount({
-    plugin: 'progress-bar',
+    plugin: 'work-bar',
     surface: 'desktop',
     component: 'Spinner',
     props: { message: 'Alter Text' },
@@ -394,9 +395,9 @@ const finished = async ($: Parameters<TestBody>[0]) => {
   await $.turn.complete(turnEnd)
 }
 
-test('PROGRESS_BAR_LANGUAGE=en in den Einstellungen gilt auch bei deutschem System', async ($, on) => {
+test('WORK_BAR_LANGUAGE=en in den Einstellungen gilt auch bei deutschem System', async ($, on) => {
   engine(on)
-  await start($, on, { language: 'german', env: { PROGRESS_BAR_LANGUAGE: 'en' } }, { LANG: 'de_DE.UTF-8' })
+  await start($, on, { language: 'german', env: { WORK_BAR_LANGUAGE: 'en' } }, { LANG: 'de_DE.UTF-8' })
   await finished($)
   const ui = await $.ui.mount(band('desktop'))
   expect((await ui.find({ type: 'Text', text: /Done/ }))?.text).toContain('Done')
@@ -410,10 +411,10 @@ test('PROGRESS_BAR_LANGUAGE=en in den Einstellungen gilt auch bei deutschem Syst
   await stopped.unmount()
 })
 
-test('eine übrig gebliebene PROGRESS_BAR_LANGUAGE im Prozess zählt nicht', async ($, on) => {
+test('eine übrig gebliebene WORK_BAR_LANGUAGE im Prozess zählt nicht', async ($, on) => {
   engine(on)
   // Aus den Einstellungen gelöscht, im Prozess aber noch gesetzt.
-  await start($, on, { language: 'german' }, { PROGRESS_BAR_LANGUAGE: 'fr' })
+  await start($, on, { language: 'german' }, { WORK_BAR_LANGUAGE: 'fr' })
   expect(await (async () => {
     await finished($)
     const ui = await $.ui.mount(band('desktop'))
@@ -516,9 +517,9 @@ test('weitere Sprachen: Einstellung in Landessprache', async ($, on) => {
   expect(await shows($, /Listo/)).toContain('Listo')
 })
 
-test('PROGRESS_BAR_LANGUAGE in den Einstellungen geht vor', async ($, on) => {
+test('WORK_BAR_LANGUAGE in den Einstellungen geht vor', async ($, on) => {
   engine(on)
-  await start($, on, { language: 'german', env: { PROGRESS_BAR_LANGUAGE: 'pt-BR' } }, { PROGRESS_BAR_LANGUAGE: 'pl' })
+  await start($, on, { language: 'german', env: { WORK_BAR_LANGUAGE: 'pt-BR' } }, { WORK_BAR_LANGUAGE: 'pl' })
   expect(await shows($, /Concluído/)).toContain('Concluído')
 })
 
@@ -569,4 +570,39 @@ test('eine leere Variable in den Einstellungen überdeckt die des Systems', asyn
   engine(on)
   await start($, on, { env: { LANG: '' } }, { LANG: 'de_DE.UTF-8' })
   expect(await shows($, /Done/)).toContain('Done')
+})
+
+test('WORK_BAR_PROMPTS=off blendet den Knopf aus; ohne Balken bleibt die Zeile leer', async ($, on) => {
+  engine(on)
+  await start($, on, { env: { WORK_BAR_PROMPTS: 'off' } })
+  const idle = await $.ui.mount(band('desktop'))
+  expect(await idle.find({ type: 'Button' } as never)).toBeUndefined()
+  expect(await idle.find({ type: 'Text', text: /[█░]/ })).toBeUndefined()
+  await idle.unmount()
+
+  await finished($)
+  const done = await $.ui.mount(band('desktop'))
+  expect(await done.find({ type: 'Button' } as never)).toBeUndefined()
+  expect(await filledCount(done)).toBe(24)
+  await done.unmount()
+})
+
+test('der Knopf ist in der Sprache beschriftet, und der Text lässt ihm Platz', async ($, on) => {
+  await german($, on)
+  await $.prompt.submit({ text: 'x' } as never)
+  await $.tool.call({ tool: TOOL, plan: ['Ein sehr langer Schrittname, der ganz sicher nicht in die Zeile passt', 'B'] } as never)
+  const ui = await $.ui.mount(band('desktop', 60))
+  expect((await ui.find({ type: 'Button' } as never) as { text?: string } | undefined)?.text).toBe('☰ Eingaben')
+  const bar = ((await ui.find({ type: 'Text', text: /^░+$/ }))?.text ?? '').length
+  const tail = await label(ui)
+  // Balken + Prozent + Text + Knopf (Beschriftung und Abstand) passen in 60 Spalten.
+  expect(bar + ' 0% '.length + tail.length + '☰ Eingaben'.length + 6).toBeLessThanOrEqual(60)
+  expect(tail).toContain('…')
+  await ui.unmount()
+})
+
+test('die alte Variable PROGRESS_BAR_LANGUAGE gilt weiter', async ($, on) => {
+  engine(on)
+  await start($, on, { env: { PROGRESS_BAR_LANGUAGE: 'nl' } })
+  expect(await shows($, /Klaar/)).toContain('Klaar')
 })

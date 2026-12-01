@@ -12,6 +12,6 @@ export type Progress = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'progress-bar': { progress: Progress }
+    'work-bar': { progress: Progress }
   }
 }

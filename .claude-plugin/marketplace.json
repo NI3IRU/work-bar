@@ -8,9 +8,9 @@
   },
   "plugins": [
     {
-      "name": "progress-bar",
+      "name": "work-bar",
       "source": "./plugin",
-      "description": "A green progress bar above the Claude Code prompt that shows Claude's progress."
+      "description": "A green progress bar above the Claude Code prompt that shows Claude's progress, with a button that lists your earlier messages."
     }
   ]
 }

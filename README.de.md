@@ -1,28 +1,37 @@
 <img src="plugin/.claude-plugin/icon.png" alt="" width="96" align="right">
 
-# progress-bar
+# work-bar
 
 [English](README.md) · **Deutsch**
 
-Eine Mod für Claude Code, die einen grünen Fortschrittsbalken über dem
-Eingabefeld zeigt, während Claude arbeitet:
+Eine Mod für Claude Code mit einer Zeile über dem Eingabefeld: einem grünen
+Fortschrittsbalken, der zeigt, wie weit Claude mit der Arbeit ist, und einem
+Knopf, der deine bisherigen Nachrichten dieser Unterhaltung auflistet.
 
-<img src="assets/preview-de.png" alt="Grüner Fortschrittsbalken über dem Eingabefeld: 50% (3/5) · Code durchsehen · Running nproc" width="640">
+<img src="assets/preview-de.png" alt="Grüner Fortschrittsbalken über dem Eingabefeld: 50% (3/5) · Code durchsehen · Running nproc, rechts der Knopf Eingaben" width="640">
 
 - Hinter dem Balken stehen die Prozent, die erledigten und alle Schritte, der
   aktuelle Schritt und der Text, den Claudes Statuszeile gerade zeigt
   (z. B. „Running nproc“).
+- Rechts steht immer **☰ Eingaben**. Der Knopf öffnet neben dem Chat ein
+  Fenster mit allen deinen Nachrichten dieser Unterhaltung; ein Klick klappt
+  eine auf, mit einem Knopf **Kopieren**. `/eingaben` (oder `/prompts`) öffnet
+  es ebenfalls.
 - Nach Claudes Antwort bleibt der Balken mit dem Endstand stehen, bis du die
-  nächste Nachricht schickst.
-- Auf schmalen Bildschirmen wird der Balken kürzer (8 bis 24 Zeichen) und der
-  Text gekürzt, damit die Zeile nicht umbricht.
+  nächste Nachricht schickst. Solange Claude noch nicht gearbeitet hat, steht
+  dort nur der Knopf.
+- Der Text wird so gekürzt, dass der Knopf immer Platz hat; auf schmalen
+  Bildschirmen wird auch der Balken kürzer (8 bis 24 Zeichen).
+
+Früher hieß die Mod **progress-bar**. Hast du die installiert, entferne sie und
+installiere stattdessen work-bar (siehe Installation), sonst siehst du zwei Balken.
 
 ## Woher der Fortschritt kommt
 
 In dieser Reihenfolge:
 
 1. **Claudes Plan.** Die Mod gibt Claude ein eigenes Werkzeug
-   (`mcp__progress-bar__progress`). Bei Arbeit mit 3 oder mehr Schritten meldet
+   (`mcp__work-bar__progress`). Bei Arbeit mit 3 oder mehr Schritten meldet
    Claude damit zuerst den Plan (`{"plan": [...]}`) und dann jeden erledigten
    Schritt (`{"done": "<Schritt>"}`). Ein unbekannter Schritt wird abgelehnt,
    gleichnamige Schritte werden einzeln abgehakt. Endet Claudes Arbeit normal,
@@ -41,42 +50,59 @@ stehen, damit Claude ihn fortsetzen kann; fasst Claude ihn in der nächsten
 Antwort nicht an, verschwindet er. Subagenten zählen nicht mit: ihre Schritte,
 Aufgaben und ihr Ende ändern den Balken nicht.
 
+## Deine Eingaben
+
+Die Liste stammt aus dem Gesprächsverlauf, den Claude Code ohnehin speichert;
+die Mod schreibt keine Dateien und behält nach dem Ende der Sitzung nichts.
+Aufgelistet wird nur, was du selbst geschrieben hast: keine Werkzeug-Ergebnisse,
+keine Systemhinweise, keine Zusammenfassung nach `/compact`. Nachrichten von vor
+einem `/compact` oder `/clear` stehen nicht mehr im Verlauf und fehlen deshalb
+auch in der Liste. Nachrichten, die du nach dem Laden der Mod schickst, zeigen
+die Uhrzeit.
+
+## Einstellungen
+
+work-bar braucht keine Einstellungen. Willst du etwas ändern, trag es unter
+`env` in deine Claude-Code-Einstellungen ein, `~/.claude/settings.json` (unter
+Windows `C:\Users\<Name>\.claude\settings.json`); Änderungen greifen ohne
+Neustart:
+
+```json
+{ "env": { "WORK_BAR_LANGUAGE": "de", "WORK_BAR_PROMPTS": "off" } }
+```
+
+- `WORK_BAR_PROMPTS`: `off` blendet den Knopf aus (`/eingaben` geht weiterhin).
+- `WORK_BAR_LANGUAGE`: ein Sprachcode wie `de`, `fr` oder `pt-BR`
+  (`PROGRESS_BAR_LANGUAGE` aus progress-bar gilt weiter).
+
 ## Sprache
 
-Die Beschriftungen des Balkens gibt es in acht Sprachen:
+Die Beschriftungen gibt es in acht Sprachen:
 
-| Sprache | Arbeitet | Fertig | Pausiert | Abgebrochen | Fehler |
-|---|---|---|---|---|---|
-| English | Working… | Done | Paused | Stopped | Error |
-| Deutsch | Arbeite… | Fertig | Pausiert | Abgebrochen | Fehler |
-| Français | En cours… | Terminé | En pause | Interrompu | Erreur |
-| Español | Trabajando… | Listo | En pausa | Cancelado | Error |
-| Italiano | In corso… | Fatto | In pausa | Interrotto | Errore |
-| Nederlands | Bezig… | Klaar | Gepauzeerd | Afgebroken | Fout |
-| Português | Trabalhando… | Concluído | Pausado | Interrompido | Erro |
-| Polski | Pracuję… | Gotowe | Wstrzymano | Przerwano | Błąd |
+| Sprache | Arbeitet | Fertig | Pausiert | Abgebrochen | Fehler | Knopf |
+|---|---|---|---|---|---|---|
+| English | Working… | Done | Paused | Stopped | Error | ☰ Prompts |
+| Deutsch | Arbeite… | Fertig | Pausiert | Abgebrochen | Fehler | ☰ Eingaben |
+| Français | En cours… | Terminé | En pause | Interrompu | Erreur | ☰ Messages |
+| Español | Trabajando… | Listo | En pausa | Cancelado | Error | ☰ Mensajes |
+| Italiano | In corso… | Fatto | In pausa | Interrotto | Errore | ☰ Messaggi |
+| Nederlands | Bezig… | Klaar | Gepauzeerd | Afgebroken | Fout | ☰ Berichten |
+| Português | Trabalhando… | Concluído | Pausado | Interrompido | Erro | ☰ Mensagens |
+| Polski | Pracuję… | Gotowe | Wstrzymano | Przerwano | Błąd | ☰ Wiadomości |
 
-Die Sprache wird einmal beim Start gelesen. Danach liest die Mod nichts mehr
-selbst: Änderst du deine Einstellungen, liest Claude Code sie neu ein, und die
-Mod übernimmt die neue Sprache sofort, ohne Neustart. Es gilt die erste Angabe,
-die eine bekannte Sprache nennt:
+Die Sprache wird einmal beim Start gelesen und erneut beim nächsten Schritt,
+wann immer Claude Code seine Einstellungen neu einliest; eine Änderung greift
+also ohne Neustart. Es gilt die erste Angabe, die eine bekannte Sprache nennt:
 
-1. `PROGRESS_BAR_LANGUAGE` (ein Code wie `de`, `fr` oder `pt-BR`) unter `env`
-   in deinen Claude-Code-Einstellungen, z. B. `~/.claude/settings.json` (in der
-   Shell gesetzt, wird sie nicht gelesen):
-
-   ```json
-   { "env": { "PROGRESS_BAR_LANGUAGE": "de" } }
-   ```
-
+1. `WORK_BAR_LANGUAGE` unter `env` in den Einstellungen (in der Shell gesetzt,
+   wird sie nicht gelesen).
 2. Claude Codes Einstellung `language` (`german`, `Deutsch`, `fr`, …).
 3. Die Systemsprache (`LC_ALL`, `LC_MESSAGES`, `LANG`, z. B. `de_DE.UTF-8`);
-   stehen diese unter `env` in den Einstellungen, gehen sie vor die des Systems
-   und folgen Änderungen ebenfalls sofort.
+   stehen diese unter `env` in den Einstellungen, gehen sie vor die des Systems.
 4. Sonst Englisch.
 
 Deine Sprache fehlt? Schlag sie auf GitHub vor (Issue oder Pull Request). In
-`plugin/hooks/register.tsx` sind es zwei Zeilen: die Beschriftungen in `TEXT`
+`plugin/hooks/register.tsx` sind es zwei Einträge: die Beschriftungen in `TEXT`
 und in `NAMES` die Namen, unter denen Claude Codes Einstellung `language` sie
 nennen kann.
 
@@ -85,17 +111,17 @@ nennen kann.
 Im Terminal, am Eingabefeld von Claude Code:
 
 ```
-/plugin install progress-bar --marketplace NI3IRU/progress-bar
+/plugin install work-bar --marketplace NI3IRU/work-bar
 ```
 
 Aus einer Shell:
 
 ```
-claude plugin install progress-bar --marketplace NI3IRU/progress-bar
+claude plugin install work-bar --marketplace NI3IRU/work-bar
 ```
 
 In der Desktop-App: **+** neben dem Eingabefeld → **Plugins** → **Add marketplace**
-mit `NI3IRU/progress-bar`, dann **Add plugin**.
+mit `NI3IRU/work-bar`, dann **Add plugin**.
 
 ## Entwicklung
 
