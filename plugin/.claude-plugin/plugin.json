@@ -1,6 +1,6 @@
 {
   "name": "work-bar",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "A green progress bar above the Claude Code prompt that shows Claude's progress, with a button that lists your earlier messages.",
   "author": {
     "name": "NI3IRU"

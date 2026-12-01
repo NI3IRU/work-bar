@@ -50,7 +50,7 @@ counted: their steps, tasks and their end do not change the bar.
 
 A click on a message unfolds it: your message, then **Claude's answer** below
 it. Only Claude's final answer to that message is shown, not its notes while
-working or tool output. Long answers show their first 15 lines; **Whole answer**
+working or tool output. Long answers show their first 15 lines or 1,500 characters; **Whole answer**
 unfolds the rest. **Copy** and **Copy answer** put either on the clipboard.
 (Text in the pane cannot be selected with the mouse: the app does not allow
 that for mod panes.) While the pane is open, it updates itself after each of

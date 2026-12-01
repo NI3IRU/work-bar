@@ -209,11 +209,22 @@ async function readHistory($: EngineInterface): Promise<Entry[] | undefined> {
   }
 }
 
-// Die ersten Zeilen einer langen Antwort; undefined, wenn sie ganz hineinpasst.
+// Der Anfang einer langen Antwort: höchstens 15 Zeilen und höchstens 1500
+// Zeichen, an einem Wortende abgeschnitten. undefined, wenn sie ganz passt.
 const ANSWER_LINES = 15
+const ANSWER_CHARS = 1500
 const head = (text: string) => {
   const lines = text.split('\n')
-  return lines.length <= ANSWER_LINES ? undefined : `${lines.slice(0, ANSWER_LINES).join('\n')}\n…`
+  let cut = lines.length > ANSWER_LINES ? lines.slice(0, ANSWER_LINES).join('\n') : text
+  if (cut.length > ANSWER_CHARS) {
+    const part = cut.slice(0, ANSWER_CHARS)
+    const end = Math.max(part.lastIndexOf(' '), part.lastIndexOf('\n'))
+    cut = end > ANSWER_CHARS / 2 ? part.slice(0, end) : part
+  }
+  if (cut === text) return undefined
+  // Ein angefangener Codeblock wird geschlossen, damit die Formatierung hält.
+  const fences = (cut.match(/^```/gm) ?? []).length
+  return `${cut.trimEnd()} …${fences % 2 === 1 ? '\n```' : ''}`
 }
 
 const clock = (ms?: number) => {

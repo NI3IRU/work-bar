@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1
+
+- Long answers in the prompts pane are now also cut by length (about 1,500
+  characters, at a word end), not only after 15 lines, so a few long
+  paragraphs no longer fill the pane. A code block cut in the middle is closed.
+
 ## 0.8.0
 
 - The prompts pane now shows **Claude's answer** under each unfolded message:

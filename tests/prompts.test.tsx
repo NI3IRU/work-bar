@@ -147,3 +147,32 @@ test('Eingaben: ohne offenes Fenster liest die Mod den Verlauf nie', async ($, o
   await $.turn.complete({ answer: 'ok', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer' } as never)
   expect(reads).toBe(0)
 })
+
+test('Eingaben: lange Absätze werden auch nach Länge gekürzt', async ($, on) => {
+  const paragraph = Array.from({ length: 200 }, (_, i) => `wort${i}`).join(' ')
+  const long = [paragraph, paragraph, 'ENDE'].join('\n')
+  on('prompt.submit', (_, e) => ({ text: e.text }) as never)
+  on('session.messages', () => ({
+    value: [
+      { role: 'user', text: 'Frage', toolUses: [] },
+      { role: 'assistant', text: long, toolUses: [] },
+      { role: 'user', text: 'Code', toolUses: [] },
+      { role: 'assistant', text: ['```', ...Array.from({ length: 30 }, (_, i) => `x${i}`), '```'].join('\n'), toolUses: [] },
+    ],
+  }) as never)
+  on('command.run', () => ({ text: '' }) as never)
+  on('ui.open', () => ({ value: { isPlaced: true } }) as never)
+  await $.command.run({ command: 'eingaben' } as never)
+  const ui = await $.ui.mount({ plugin: 'work-bar', surface: 'desktop', component: 'Pane', requestId: 'work-bar-prompts', props: {} } as never)
+  await ui.press({ key: 'row:0' } as never)
+  const short = ((await ui.find({ type: 'Markdown', text: /wort0/ } as never)) as { props?: { text?: string } } | undefined)?.props?.text ?? ''
+  expect(short.length).toBeLessThanOrEqual(1500 + 2)
+  expect(short).not.toContain('ENDE')
+  expect(short.endsWith('…')).toBe(true)
+  expect(await ui.find({ type: 'Button', text: /Whole answer|Ganze Antwort/ } as never)).toBeDefined()
+  await ui.press({ key: 'row:1' } as never)
+  const code = ((await ui.find({ type: 'Markdown', text: /x0/ } as never)) as { props?: { text?: string } } | undefined)?.props?.text ?? ''
+  // Der angefangene Codeblock ist geschlossen.
+  expect((code.match(/^```/gm) ?? []).length % 2).toBe(0)
+  await ui.unmount()
+})

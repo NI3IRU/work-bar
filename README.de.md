@@ -55,7 +55,7 @@ Aufgaben und ihr Ende ändern den Balken nicht.
 Ein Klick auf eine Nachricht klappt sie auf: deine Nachricht, darunter die
 **Antwort von Claude**. Gezeigt wird nur Claudes abschließende Antwort auf diese
 Nachricht, ohne Zwischenbemerkungen und Werkzeug-Ausgaben. Lange Antworten
-zeigen zuerst 15 Zeilen; **Ganze Antwort** klappt den Rest auf. **Kopieren** und
+zeigen zuerst 15 Zeilen oder 1.500 Zeichen; **Ganze Antwort** klappt den Rest auf. **Kopieren** und
 **Antwort kopieren** legen das eine oder andere in die Zwischenablage. (Mit der
 Maus markieren lässt sich Text im Fenster nicht: Die App erlaubt das in Fenstern
 von Mods nicht.) Solange das Fenster offen ist, aktualisiert es sich nach jeder
