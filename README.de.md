@@ -15,7 +15,7 @@ Knopf, der deine bisherigen Nachrichten dieser Unterhaltung auflistet.
   (z. B. „Running nproc“).
 - Rechts steht immer **☰ Eingaben**. Der Knopf öffnet neben dem Chat ein
   Fenster mit allen deinen Nachrichten dieser Unterhaltung; ein Klick klappt
-  eine auf, mit einem Knopf **Kopieren**. `/eingaben` (oder `/prompts`) öffnet
+  eine auf, zusammen mit Claudes Antwort darauf. `/eingaben` (oder `/prompts`) öffnet
   es ebenfalls.
 - Nach Claudes Antwort bleibt der Balken mit dem Endstand stehen, bis du die
   nächste Nachricht schickst. Solange Claude noch nicht gearbeitet hat, steht
@@ -51,6 +51,15 @@ Antwort nicht an, verschwindet er. Subagenten zählen nicht mit: ihre Schritte,
 Aufgaben und ihr Ende ändern den Balken nicht.
 
 ## Deine Eingaben
+
+Ein Klick auf eine Nachricht klappt sie auf: deine Nachricht, darunter die
+**Antwort von Claude**. Gezeigt wird nur Claudes abschließende Antwort auf diese
+Nachricht, ohne Zwischenbemerkungen und Werkzeug-Ausgaben. Lange Antworten
+zeigen zuerst 15 Zeilen; **Ganze Antwort** klappt den Rest auf. **Kopieren** und
+**Antwort kopieren** legen das eine oder andere in die Zwischenablage. (Mit der
+Maus markieren lässt sich Text im Fenster nicht: Die App erlaubt das in Fenstern
+von Mods nicht.) Solange das Fenster offen ist, aktualisiert es sich nach jeder
+Antwort von Claude.
 
 Die Liste stammt aus dem Gesprächsverlauf, den Claude Code ohnehin speichert;
 die Mod schreibt keine Dateien und behält nach dem Ende der Sitzung nichts.

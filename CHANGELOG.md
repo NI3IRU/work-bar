@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0
+
+- The prompts pane now shows **Claude's answer** under each unfolded message:
+  the final answer only, long answers cut to 15 lines with **Whole answer**,
+  and a **Copy answer** button. Both texts are shown formatted.
+- While the pane is open, it re-reads the conversation after each of Claude's
+  answers, so new messages appear with their answer without reopening it.
+
 ## 0.7.1
 
 - Fixed: the prompts list showed system notes the app attaches to a message

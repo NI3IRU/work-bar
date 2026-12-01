@@ -72,3 +72,78 @@ test('Eingaben: angehängte Systemhinweise werden entfernt, nur dein Text bleibt
   expect((await ui.find({ type: 'Text', text: /2 prompts|2 Nachrichten/ } as never))?.text).toBeDefined()
   await ui.unmount()
 })
+
+test('Eingaben: beim Ausklappen steht Claudes abschließende Antwort dabei', async ($, on) => {
+  on('prompt.submit', (_, e) => ({ text: e.text }) as never)
+  on('session.messages', () => ({
+    value: [
+      { role: 'user', text: 'Erste Frage', toolUses: [] },
+      { role: 'assistant', text: 'Ich schaue nach …', toolUses: [] },
+      { role: 'user', text: '', toolUses: [], toolResults: [{ tool_use_id: 't', text: 'r', isError: false }] },
+      { role: 'assistant', text: 'Die **Antwort** auf die erste Frage.', toolUses: [] },
+      { role: 'user', text: 'Zweite Frage', toolUses: [] },
+      { role: 'assistant', text: Array.from({ length: 30 }, (_, i) => `Zeile ${i + 1}`).join('\n'), toolUses: [] },
+      { role: 'user', text: 'Dritte Frage', toolUses: [] },
+    ],
+  }) as never)
+  on('command.run', () => ({ text: '' }) as never)
+  on('ui.open', () => ({ value: { isPlaced: true } }) as never)
+  await $.command.run({ command: 'eingaben' } as never)
+
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount({ plugin: 'work-bar', surface, component: 'Pane', requestId: 'work-bar-prompts', props: {} } as never)
+    await ui.press({ key: 'row:0' } as never)
+    const md = JSON.stringify(await ui.find({ type: 'Markdown', text: /erste Frage\./ } as never))
+    expect(md).toContain('Antwort')
+    expect(md).not.toContain('Ich schaue nach')
+    await ui.press({ key: 'row:1' } as never)
+    // Lange Antworten erst gekürzt, mit Knopf für die ganze Antwort.
+    expect(JSON.stringify(await ui.find({ type: 'Markdown', text: /Zeile 15/ } as never))).not.toContain('Zeile 16')
+    await ui.press({ key: 'whole:1' } as never)
+    expect(JSON.stringify(await ui.find({ type: 'Markdown', text: /Zeile 30/ } as never))).toContain('Zeile 30')
+    await ui.press({ key: 'row:2' } as never)
+    expect(await ui.find({ type: 'Text', text: /no answer|keine Antwort/ } as never)).toBeDefined()
+    await ui.press({ key: 'row:2' } as never)
+    await ui.unmount()
+  }
+})
+
+test('Eingaben: ein offenes Fenster liest nach jeder Antwort neu', async ($, on) => {
+  const rows: { role: 'user' | 'assistant'; text: string; toolUses: never[] }[] = [
+    { role: 'user', text: 'Erste Frage', toolUses: [] },
+    { role: 'assistant', text: 'Erste Antwort', toolUses: [] },
+  ]
+  let reads = 0
+  on('prompt.submit', (_, e) => ({ text: e.text }) as never)
+  on('turn.complete', () => ({ text: '' }) as never)
+  on('session.messages', () => {
+    reads++
+    return { value: [...rows] } as never
+  })
+  on('command.run', () => ({ text: '' }) as never)
+  on('ui.open', () => ({ value: { isPlaced: true } }) as never)
+  const turnEnd = { answer: 'ok', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer' } as never
+
+  await $.command.run({ command: 'eingaben' } as never)
+  rows.push({ role: 'user', text: 'Zweite Frage', toolUses: [] }, { role: 'assistant', text: 'Zweite Antwort', toolUses: [] })
+  await $.turn.complete(turnEnd)
+
+  const ui = await $.ui.mount({ plugin: 'work-bar', surface: 'desktop', component: 'Pane', requestId: 'work-bar-prompts', props: {} } as never)
+  await ui.press({ key: 'row:1' } as never)
+  expect(JSON.stringify(await ui.find({ type: 'Markdown', text: /Zweite Antwort/ } as never))).toContain('Zweite Antwort')
+  await ui.unmount()
+
+})
+
+test('Eingaben: ohne offenes Fenster liest die Mod den Verlauf nie', async ($, on) => {
+  let reads = 0
+  on('prompt.submit', (_, e) => ({ text: e.text }) as never)
+  on('turn.complete', () => ({ text: '' }) as never)
+  on('session.messages', () => {
+    reads++
+    return { value: [] } as never
+  })
+  await $.prompt.submit({ text: 'Frage' } as never)
+  await $.turn.complete({ answer: 'ok', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer' } as never)
+  expect(reads).toBe(0)
+})

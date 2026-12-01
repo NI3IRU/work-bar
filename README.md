@@ -13,8 +13,8 @@ earlier messages in this conversation.
 - After the bar: the percentage, the finished and total steps, the current
   step, and the text Claude's status line shows right now (e.g. "Running nproc").
 - On the right, always: **☰ Prompts**. It opens a pane beside the chat with all
-  your messages of this conversation; a click unfolds one, with a **Copy**
-  button. `/prompts` (or `/eingaben`) opens it too.
+  your messages of this conversation; a click unfolds one, together with
+  Claude's answer to it. `/prompts` (or `/eingaben`) opens it too.
 - After Claude's answer the bar stays with its final state until your next
   message. Without any work yet, only the button is shown.
 - The text is cut so the button always fits; on narrow screens the bar gets
@@ -47,6 +47,14 @@ if Claude's next answer does not touch it, it disappears. Subagents are not
 counted: their steps, tasks and their end do not change the bar.
 
 ## Your prompts
+
+A click on a message unfolds it: your message, then **Claude's answer** below
+it. Only Claude's final answer to that message is shown, not its notes while
+working or tool output. Long answers show their first 15 lines; **Whole answer**
+unfolds the rest. **Copy** and **Copy answer** put either on the clipboard.
+(Text in the pane cannot be selected with the mouse: the app does not allow
+that for mod panes.) While the pane is open, it updates itself after each of
+Claude's answers.
 
 The list is read from the conversation Claude Code keeps anyway; the mod
 writes no files and keeps nothing after the session ends. Only what you typed

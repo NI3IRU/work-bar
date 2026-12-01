@@ -25,48 +25,64 @@ const TEXT = {
     prompts: '☰ Prompts', title: 'Your prompts', count: (n: number) => `${n} prompts`, copy: 'Copy',
     copied: 'Copied.', copyFailed: 'Could not copy', none: 'No prompts yet.',
     command: 'List your prompts in this conversation',
+    you: 'Your message', answer: "Claude's answer", noAnswer: '(no answer)',
+    more: 'Whole answer', less: 'Shorter', copyAnswer: 'Copy answer',
   },
   de: {
     working: 'Arbeite…', done: 'Fertig', paused: 'Pausiert', aborted: 'Abgebrochen', error: 'Fehler', task: 'Aufgabe',
     prompts: '☰ Eingaben', title: 'Deine Eingaben', count: (n: number) => `${n} Nachrichten`, copy: 'Kopieren',
     copied: 'Kopiert.', copyFailed: 'Kopieren ging nicht', none: 'Noch keine Nachrichten.',
     command: 'Liste deiner Nachrichten in dieser Unterhaltung',
+    you: 'Deine Nachricht', answer: 'Antwort von Claude', noAnswer: '(keine Antwort)',
+    more: 'Ganze Antwort', less: 'Kürzer', copyAnswer: 'Antwort kopieren',
   },
   fr: {
     working: 'En cours…', done: 'Terminé', paused: 'En pause', aborted: 'Interrompu', error: 'Erreur', task: 'Tâche',
     prompts: '☰ Messages', title: 'Vos messages', count: (n: number) => `${n} messages`, copy: 'Copier',
     copied: 'Copié.', copyFailed: 'Copie impossible', none: 'Aucun message pour le moment.',
     command: 'Vos messages dans cette conversation',
+    you: 'Votre message', answer: 'Réponse de Claude', noAnswer: '(pas de réponse)',
+    more: 'Réponse complète', less: 'Plus court', copyAnswer: 'Copier la réponse',
   },
   es: {
     working: 'Trabajando…', done: 'Listo', paused: 'En pausa', aborted: 'Cancelado', error: 'Error', task: 'Tarea',
     prompts: '☰ Mensajes', title: 'Tus mensajes', count: (n: number) => `${n} mensajes`, copy: 'Copiar',
     copied: 'Copiado.', copyFailed: 'No se pudo copiar', none: 'Aún no hay mensajes.',
     command: 'Tus mensajes en esta conversación',
+    you: 'Tu mensaje', answer: 'Respuesta de Claude', noAnswer: '(sin respuesta)',
+    more: 'Respuesta completa', less: 'Más corto', copyAnswer: 'Copiar respuesta',
   },
   it: {
     working: 'In corso…', done: 'Fatto', paused: 'In pausa', aborted: 'Interrotto', error: 'Errore', task: 'Attività',
     prompts: '☰ Messaggi', title: 'I tuoi messaggi', count: (n: number) => `${n} messaggi`, copy: 'Copia',
     copied: 'Copiato.', copyFailed: 'Copia non riuscita', none: 'Ancora nessun messaggio.',
     command: 'I tuoi messaggi in questa conversazione',
+    you: 'Il tuo messaggio', answer: 'Risposta di Claude', noAnswer: '(nessuna risposta)',
+    more: 'Risposta completa', less: 'Più breve', copyAnswer: 'Copia risposta',
   },
   nl: {
     working: 'Bezig…', done: 'Klaar', paused: 'Gepauzeerd', aborted: 'Afgebroken', error: 'Fout', task: 'Taak',
     prompts: '☰ Berichten', title: 'Je berichten', count: (n: number) => `${n} berichten`, copy: 'Kopiëren',
     copied: 'Gekopieerd.', copyFailed: 'Kopiëren mislukt', none: 'Nog geen berichten.',
     command: 'Je berichten in dit gesprek',
+    you: 'Je bericht', answer: 'Antwoord van Claude', noAnswer: '(geen antwoord)',
+    more: 'Volledig antwoord', less: 'Korter', copyAnswer: 'Antwoord kopiëren',
   },
   pt: {
     working: 'Trabalhando…', done: 'Concluído', paused: 'Pausado', aborted: 'Interrompido', error: 'Erro', task: 'Tarefa',
     prompts: '☰ Mensagens', title: 'Suas mensagens', count: (n: number) => `${n} mensagens`, copy: 'Copiar',
     copied: 'Copiado.', copyFailed: 'Não foi possível copiar', none: 'Nenhuma mensagem ainda.',
     command: 'Suas mensagens nesta conversa',
+    you: 'Sua mensagem', answer: 'Resposta do Claude', noAnswer: '(sem resposta)',
+    more: 'Resposta completa', less: 'Mais curto', copyAnswer: 'Copiar resposta',
   },
   pl: {
     working: 'Pracuję…', done: 'Gotowe', paused: 'Wstrzymano', aborted: 'Przerwano', error: 'Błąd', task: 'Zadanie',
     prompts: '☰ Wiadomości', title: 'Twoje wiadomości', count: (n: number) => `${n} wiadomości`, copy: 'Kopiuj',
     copied: 'Skopiowano.', copyFailed: 'Nie udało się skopiować', none: 'Brak wiadomości.',
     command: 'Twoje wiadomości w tej rozmowie',
+    you: 'Twoja wiadomość', answer: 'Odpowiedź Claude', noAnswer: '(brak odpowiedzi)',
+    more: 'Cała odpowiedź', less: 'Krócej', copyAnswer: 'Kopiuj odpowiedź',
   },
 } as const
 type Lang = keyof typeof TEXT
@@ -154,7 +170,7 @@ async function readPrefs($: EngineInterface): Promise<Prefs> {
 
 const PANE = 'work-bar-prompts'
 
-type Entry = { text: string; at?: number }
+type Entry = { text: string; at?: number; answer?: string }
 
 // Systemhinweise, die Claude Code oder die App einer Nachricht anhängt
 // (<system-reminder>…</system-reminder> und ähnliche), gehören nicht zu deinem
@@ -173,13 +189,31 @@ const isOwn = (m: SessionMessage) =>
   ownText(m.text) !== '' &&
   !ownText(m.text).startsWith(SUMMARY)
 
-// Liest deine Nachrichten aus dem gespeicherten Verlauf; nichts wird geschrieben.
+// Liest deine Nachrichten aus dem gespeicherten Verlauf, jede mit Claudes
+// abschließender Antwort: dem letzten Text, den Claude vor deiner nächsten
+// Nachricht geschrieben hat. Nichts wird geschrieben.
 async function readHistory($: EngineInterface): Promise<Entry[] | undefined> {
   try {
-    return (await $.session.messages()).filter(isOwn).map(m => ({ text: ownText(m.text) }))
+    const rows = await $.session.messages()
+    const entries: Entry[] = []
+    for (const m of rows) {
+      if (isOwn(m)) {
+        entries.push({ text: ownText(m.text) })
+      } else if (m.role === 'assistant' && m.text.trim() !== '' && entries.length > 0) {
+        entries[entries.length - 1]!.answer = m.text.trim()
+      }
+    }
+    return entries
   } catch {
     return undefined
   }
+}
+
+// Die ersten Zeilen einer langen Antwort; undefined, wenn sie ganz hineinpasst.
+const ANSWER_LINES = 15
+const head = (text: string) => {
+  const lines = text.split('\n')
+  return lines.length <= ANSWER_LINES ? undefined : `${lines.slice(0, ANSWER_LINES).join('\n')}\n…`
 }
 
 const clock = (ms?: number) => {
@@ -237,6 +271,10 @@ export const register: Register = on => {
   const typed: Entry[] = []
   let fromHistory: Entry[] = []
   let selected: number | undefined
+  let whole = false
+  // Ob das Eingaben-Fenster offen ist: dann liest die Mod den Verlauf nach
+  // jeder Antwort neu, damit neue Nachrichten samt Antwort erscheinen.
+  let paneOpen = false
   const allEntries = (): Entry[] => {
     const merged = [...fromHistory]
     for (const entry of typed) {
@@ -246,9 +284,14 @@ export const register: Register = on => {
     }
     return merged
   }
+  // Frisch gelesener Verlauf bei offenem Fenster: die Auswahl bleibt.
+  const refreshHistory = (entries: Entry[] | undefined) => {
+    if (entries !== undefined) fromHistory = entries
+  }
   const showHistory = (entries: Entry[] | undefined) => {
     fromHistory = entries ?? []
     selected = undefined
+    whole = false
   }
   const t = (): Labels => TEXT[lang]
 
@@ -301,8 +344,14 @@ export const register: Register = on => {
   on('command.run', { command: /^(prompts|eingaben)$/ }, async $ => {
     showHistory(await readHistory($))
     await $.ui.open({ id: PANE, title: t().title })
+    paneOpen = true
     $.ui.invalidate('ui.render')
     return { text: `${t().title}: ${t().count(allEntries().length)}` }
+  })
+
+  on('ui.close', ($, e, next) => {
+    if (e.id === PANE) paneOpen = false
+    return next(e)
   })
 
   on('prompt.submit', async ($, e, next) => {
@@ -481,6 +530,10 @@ export const register: Register = on => {
     }
     // Das Ende eines Subagenten ist nicht das Ende von Claudes Arbeit.
     if (e.agentId !== undefined) return next(e)
+    if (paneOpen) {
+      refreshHistory(await readHistory($))
+      $.ui.invalidate('ui.render')
+    }
     const endReason = e.isAborted ? 'aborted' : e.reason
     await update($, progress, p => ({
       ...p,
@@ -534,6 +587,8 @@ export const register: Register = on => {
           onPress={async () => {
             showHistory(await readHistory($))
             await $.ui.open({ id: PANE, title: t().title })
+            paneOpen = true
+    paneOpen = true
             $.ui.invalidate('ui.render')
           }}
         />
@@ -600,7 +655,7 @@ export const register: Register = on => {
 
   // Das Fenster mit deinen Eingaben. Ein Klick klappt eine Nachricht auf.
   on('ui.render', { component: 'Pane', requestId: PANE }, ($, e) => {
-    const { Box, Button, Text } = $.ui.resolve(e)
+    const { Box, Button, Markdown, Text } = $.ui.resolve(e)
     const list = allEntries()
     return (
       <Box flexDirection="column">
@@ -613,12 +668,14 @@ export const register: Register = on => {
               label={`${selected === i ? '▾' : '▸'} ${String(i + 1).padStart(2, ' ')}. ${clock(entry.at)}  ${oneLine(entry.text, 70)}`}
               onPress={() => {
                 selected = selected === i ? undefined : i
+                whole = false
                 $.ui.invalidate('ui.render')
               }}
             />
             {selected === i && (
               <Box flexDirection="column" borderStyle="round" paddingX={1}>
-                <Text>{entry.text}</Text>
+                <Text bold>{t().you}</Text>
+                <Markdown text={entry.text} />
                 <Button
                   key={`copy:${i}`}
                   label={t().copy}
@@ -627,6 +684,35 @@ export const register: Register = on => {
                     $.ui.toast(res.isCopied ? t().copied : `${t().copyFailed}: ${res.reason}`)
                   }}
                 />
+                <Text> </Text>
+                <Text bold color="success">{t().answer}</Text>
+                {entry.answer === undefined ? (
+                  <Text dimColor>{t().noAnswer}</Text>
+                ) : (
+                  <Box flexDirection="column">
+                    <Markdown text={whole ? entry.answer : (head(entry.answer) ?? entry.answer)} />
+                    <Box flexDirection="row">
+                      {head(entry.answer) !== undefined && (
+                        <Button
+                          key={`whole:${i}`}
+                          label={whole ? t().less : t().more}
+                          onPress={() => {
+                            whole = !whole
+                            $.ui.invalidate('ui.render')
+                          }}
+                        />
+                      )}
+                      <Button
+                        key={`copy-answer:${i}`}
+                        label={t().copyAnswer}
+                        onPress={async press => {
+                          const res = await $.ui.copy({ text: entry.answer ?? '', surface: press.surface })
+                          $.ui.toast(res.isCopied ? t().copied : `${t().copyFailed}: ${res.reason}`)
+                        }}
+                      />
+                    </Box>
+                  </Box>
+                )}
               </Box>
             )}
           </Box>
