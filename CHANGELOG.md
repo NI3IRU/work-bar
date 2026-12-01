@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1
+
+- Fixed: the prompts list showed system notes the app attaches to a message
+  (such as `<system-reminder>` on the first message of a new conversation).
+  They are now removed; only what you typed is listed.
+
 ## 0.7.0
 
 - Renamed from **progress-bar** to **work-bar**; the repository is now

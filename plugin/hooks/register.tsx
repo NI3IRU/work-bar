@@ -156,19 +156,27 @@ const PANE = 'work-bar-prompts'
 
 type Entry = { text: string; at?: number }
 
-// Nur was du selbst geschrieben hast: keine Werkzeug-Ergebnisse, keine
-// System-Einschübe wie <system-reminder> und keine Zusammenfassung nach /compact.
+// Systemhinweise, die Claude Code oder die App einer Nachricht anhängt
+// (<system-reminder>…</system-reminder> und ähnliche), gehören nicht zu deinem
+// Text: sie werden entfernt, egal wo sie stehen.
+const NOTE = /<(system-reminder|local-command-caveat|local-command-stdout|local-command-stderr|command-name|command-message|command-args|task-notification|user-prompt-submit-hook)>[\s\S]*?<\/\1>/g
+
+const ownText = (text: string) => text.replace(NOTE, '').trim()
+
+const SUMMARY = 'This session is being continued from a previous conversation'
+
+// Nur was du selbst geschrieben hast: keine Werkzeug-Ergebnisse, keine reinen
+// Systemhinweise und keine Zusammenfassung nach /compact.
 const isOwn = (m: SessionMessage) =>
   m.role === 'user' &&
-  m.text.trim() !== '' &&
   (m.toolResults === undefined || m.toolResults.length === 0) &&
-  !m.text.trimStart().startsWith('<') &&
-  !m.text.trimStart().startsWith('This session is being continued from a previous conversation')
+  ownText(m.text) !== '' &&
+  !ownText(m.text).startsWith(SUMMARY)
 
 // Liest deine Nachrichten aus dem gespeicherten Verlauf; nichts wird geschrieben.
 async function readHistory($: EngineInterface): Promise<Entry[] | undefined> {
   try {
-    return (await $.session.messages()).filter(isOwn).map(m => ({ text: m.text }))
+    return (await $.session.messages()).filter(isOwn).map(m => ({ text: ownText(m.text) }))
   } catch {
     return undefined
   }
@@ -307,14 +315,14 @@ export const register: Register = on => {
         reading = false
       }
     }
-    if (!e.isMeta && e.command === undefined && e.text.trim() !== '') {
+    if (!e.isMeta && e.command === undefined && ownText(e.text) !== '' && !ownText(e.text).startsWith(SUMMARY)) {
       let at: number | undefined
       try {
         at = await $.clock.now()
       } catch {
         at = undefined
       }
-      typed.push({ text: e.text, at })
+      typed.push({ text: ownText(e.text), at })
     }
     // Eine Nachricht, die mitten in die laufende Arbeit kommt, setzt nichts zurück.
     if (e.turnId !== undefined) return next(e)

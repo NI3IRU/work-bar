@@ -51,3 +51,24 @@ test('Eingaben: deine Nachrichten stehen in der Liste, fremde und Zusammenfassun
   expect(await ui.find({ type: 'Button', text: /continued|system-reminder/ } as never)).toBeUndefined()
   await ui.unmount()
 })
+
+test('Eingaben: angehängte Systemhinweise werden entfernt, nur dein Text bleibt', async ($, on) => {
+  on('prompt.submit', (_, e) => ({ text: e.text }) as never)
+  on('clock.now', () => ({ value: 0 }) as never)
+  on('session.messages', () => ({
+    value: [
+      { role: 'user', text: '<system-reminder>\nThe user started this session without choosing a project folder …\n</system-reminder>\n\nFühre 5 kurze Befehle aus.', toolUses: [] },
+      { role: 'user', text: '<system-reminder>nur ein Hinweis</system-reminder>', toolUses: [] },
+    ],
+  }) as never)
+  on('command.run', () => ({ text: '' }) as never)
+  on('ui.open', () => ({ value: { isPlaced: true } }) as never)
+  await $.prompt.submit({ text: '<system-reminder>x</system-reminder>\nZweite Frage' } as never)
+  await $.command.run({ command: 'eingaben' } as never)
+  const ui = await $.ui.mount({ plugin: 'work-bar', surface: 'desktop', component: 'Pane', requestId: 'work-bar-prompts', props: {} } as never)
+  expect(await ui.find({ type: 'Button', text: /Führe 5 kurze Befehle aus/ } as never)).toBeDefined()
+  expect(await ui.find({ type: 'Button', text: /Zweite Frage/ } as never)).toBeDefined()
+  expect(await ui.find({ type: 'Button', text: /system-reminder|project folder|Hinweis/ } as never)).toBeUndefined()
+  expect((await ui.find({ type: 'Text', text: /2 prompts|2 Nachrichten/ } as never))?.text).toBeDefined()
+  await ui.unmount()
+})
